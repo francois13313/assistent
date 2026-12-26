@@ -1,0 +1,64 @@
+// node test.js
+const {verwerk, moment, reken} = require('./brein.js'), assert = require('assert');
+const nu = new Date(2026, 11, 26, 10, 0); // zaterdag
+const nieuw = () => ({naam:'Maatje',ik:'',stad:'Gent',timers:[],lijst:[],notities:[],herinneringen:[],contacten:[{naam:'Mama',nummer:'+32 470 00 00 00'}],uitgaven:[],verjaardagen:[{naam:'Oma',dag:28,maand:11}],stopwatch:0,auto:null,eigen:[{zin:'welterusten',soort:'opdracht',doe:'Slaap'}]});
+let fout = 0;
+const t = (zin, check) => { const d = nieuw(); let r; try { r = verwerk(zin, d, nu); check(r, d); } catch (e) { fout++; console.log('FOUT', zin, '\n ', e.message.split('\n')[0], JSON.stringify(r), JSON.stringify(d.herinneringen)); } };
+const zegt = re => r => assert.match(r.say, re);
+const url = re => r => assert.match(r.url, re);
+const om = (re, ...w) => (r, d) => { assert.match(d.herinneringen[0].tekst, re); assert.equal(new Date(d.herinneringen[0].op).toString(), new Date(2026, ...w).toString()); };
+t('Hoe laat is het?', zegt(/10:00/));
+t('welke dag is het morgen', zegt(/zondag 27 december/));
+t('Hey Maatje, zet een timer van 10 minuten', (r, d) => assert.equal(d.timers[0].duur, 600));
+t('zet een timer van anderhalf uur', (r, d) => assert.equal(d.timers[0].duur, 5400));
+t('timer 1 uur en 20 minuten', (r, d) => assert.equal(d.timers[0].duur, 4800));
+t('timer van een half uur', (r, d) => assert.equal(d.timers[0].duur, 1800));
+t('herinner me om 18 uur aan de was', om(/^de was$/, 11, 26, 18, 0));
+t('herinner me morgen om half 9 aan de vuilnis', om(/^de vuilnis$/, 11, 27, 8, 30));
+t('herinner me over 20 minuten aan de oven', om(/^de oven$/, 11, 26, 10, 20));
+t('herinner me eraan om mama te bellen morgenavond om 8 uur', om(/^mama te bellen$/, 11, 27, 20, 0));
+t('herinner me maandag om kwart voor 4 aan school', om(/^school$/, 11, 28, 15, 45));
+t('herinner me vanavond aan de medicatie', om(/^de medicatie$/, 11, 26, 19, 0));
+t('herinner me aan de sleutels', (r, d) => { assert.equal(d.herinneringen[0].tekst, 'de sleutels'); assert.equal(d.herinneringen[0].op, null); });
+t('zet tandarts morgen om 15 uur in mijn agenda', r => { assert.match(r.ics, /SUMMARY:Tandarts\r/); assert.match(r.ics, /DTSTART:20261227T150000/); });
+t('maak een afspraak met Jan op dinsdag om 14:30', r => { assert.match(r.ics, /SUMMARY:Met Jan\r/); assert.match(r.ics, /20261229T143000/); });
+t('wat staat er in mijn agenda', url(/calshow/));
+t('zet melk, brood en eieren op mijn boodschappenlijst', (r, d) => assert.deepEqual(d.lijst.map(i => i.tekst), ['Melk','Brood','Eieren']));
+t('voeg kaas toe aan de lijst', (r, d) => assert.equal(d.lijst[0].tekst, 'Kaas'));
+t('noteer dat de code van de fiets 4 is', (r, d) => assert.equal(d.notities[0].tekst, 'De code van de fiets 4 is'));
+t('bel mama', url(/^tel:\+32470000000$/));
+t('stuur een whatsapp naar mama: ik ben onderweg', url(/wa\.me\/32470000000\?text=Ik%20ben/));
+t('stuur een bericht naar mama dat ik later ben', url(/^sms:\+32470000000&body=Ik%20later/));
+t('open whatsapp', url(/^whatsapp/)); t('open vrt.be', url(/^https:\/\/vrt\.be/));
+t('speel Stromae op spotify', url(/^spotify:search:Stromae$/));
+t('navigeer naar Brussel', url(/daddr=Brussel/));
+t('hoeveel is 12 keer 7', zegt(/ 84\./)); t('15 procent van 80', zegt(/ 12\./)); t('wat is 3,5 plus 2', zegt(/5,5/)); t('10 gedeeld door 0', zegt(/nul/));
+t('herinner me elke dag om 8 uur aan mijn vitamines', (r, d) => { om(/^mijn vitamines$/, 11, 27, 8, 0)(r, d); assert.equal(d.herinneringen[0].herhaal, 'dag'); });
+t('herinner me elke maandag om 19 uur aan het vuilnis', (r, d) => { om(/^het vuilnis$/, 11, 28, 19, 0)(r, d); assert.equal(d.herinneringen[0].herhaal, 'week'); });
+t('herinner me elke avond aan de medicatie', om(/^de medicatie$/, 11, 26, 19, 0));
+t('zet feest op 3 mei om 20 uur in mijn agenda', r => { assert.match(r.ics, /SUMMARY:Feest\r/); assert.match(r.ics, /20270503T200000/); });
+t('mama is jarig op 3 mei', (r, d) => { assert.equal(d.verjaardagen[1].naam, 'Mama'); assert.equal(d.verjaardagen[1].maand, 4); });
+t('mama is jarig op 31 februari', zegt(/bestaat niet/)); t('wie is er binnenkort jarig', zegt(/Oma over 2 dagen/)); t('wanneer is oma jarig', zegt(/28 december, over 2/));
+t('hoeveel dagen tot nieuwjaar', zegt(/Nog 6 dagen/)); t('hoeveel nachten nog tot kerst', zegt(/364/));
+t('ik heb 12,50 euro uitgegeven aan lunch', (r, d) => { assert.equal(d.uitgaven[0].bedrag, 12.5); assert.equal(d.uitgaven[0].tekst, 'Lunch'); });
+t('ik heb €8 betaald voor koffie', (r, d) => assert.equal(d.uitgaven[0].bedrag, 8)); t('ik heb 20 euro aan boodschappen uitgegeven', (r, d) => assert.equal(d.uitgaven[0].tekst, 'Boodschappen'));
+t('hoeveel heb ik deze maand uitgegeven', zegt(/nog geen/));
+t('hoeveel is 5 mijl in kilometer', zegt(/8,04672 kilometer/)); t('hoeveel gram is 2 kilo', zegt(/2\.?000 gram/)); t('hoeveel is 20 graden in fahrenheit', zegt(/68 graden/));
+t('welk weeknummer is het', zegt(/week 52/)); t('start de stopwatch', (r, d) => assert.equal(d.stopwatch, +nu)); t('stop de stopwatch', zegt(/loopt niet/));
+t('waar staat mijn auto', zegt(/geen plek/)); t('onthoud waar ik sta', r => assert.equal(r.plaats, true)); t('klokscherm', r => assert.equal(r.klok, true));
+t('vertaal goede reis naar het Frans', url(/tl=fr&text=goede%20reis/)); t('apotheek in de buurt', url(/q=apotheek$/)); t('kies tussen pizza en pasta', zegt(/^(Pizza|Pasta)\.$/));
+t('bel 112', url(/^tel:112$/)); t('wat is mijn wificode', zegt(/geen notitie/));
+{ const d = nieuw(); verwerk('noteer dat de sleutel bij oma ligt', d, nu); assert.match(verwerk('waar ligt de sleutel', d, nu).say, /bij oma/); }
+{ const b = require('./brein.js'); assert.equal(b.naar(+new Date(2026, 11, 20, 8), 'dag', +nu), +new Date(2026, 11, 27, 8)); }
+t('welterusten', url(/name=Slaap/)); t('blabla', zegt(/ken ik niet/));
+assert.equal(reken('2+3*4'), 14); assert.equal(reken('(2+3)*4'), 20); assert.equal(reken('1.000 plus 1'), 1001);
+global.fetch = async u => ({ok: true, json: async () => /geocoding/.test(u) ? {results:[{name:'Gent',timezone:'America/New_York',latitude:51,longitude:3.7}]} : /frankfurter/.test(u) ? {rates:{EUR:.9}} : /sunrise/.test(u) ? {daily:{sunrise:['2026-12-26T08:45'],sunset:['2026-12-26T16:41']}} : /wikipedia/.test(u) ? {query:{pages:{1:{title:'Stromae',extract:'Stromae is een zanger.'}}}} : {current:{temperature_2m:6.4,weather_code:3},daily:{weather_code:[3,61],temperature_2m_max:[8,7],temperature_2m_min:[2,1],precipitation_probability_max:[10,80]}}});
+(async () => {
+  assert.match((await verwerk('wat voor weer wordt het morgen', nieuw(), nu)).say, /Morgen in Gent: regen/);
+  assert.match((await verwerk('wie is Stromae', nieuw(), nu)).say, /zanger/);
+  assert.match((await verwerk('hoeveel is 20 dollar in euro', nieuw(), nu)).say, /18 euro/);
+  assert.match((await verwerk('hoe laat is het in New York', nieuw(), new Date(Date.UTC(2026, 11, 26, 10)))).say, /05:00/);
+  assert.match((await verwerk('wanneer gaat de zon onder', nieuw(), nu)).say, /16:41/);
+  assert.match((await verwerk('goedemorgen', nieuw(), nu)).say, /Goedemorgen.*Gent.*geen herinneringen/);
+  console.log(fout ? fout + ' fouten' : 'alles ok'); process.exit(fout ? 1 : 0);
+})();

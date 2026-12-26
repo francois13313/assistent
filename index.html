@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mijn assistent</title>
+<meta name="claude:search" content="Een persoonlijke spraakassistent in het Nederlands met vaste commando's, zoals een eigen Siri. Je praat of typt om timers, herinneringen, boodschappen en notities te beheren, te rekenen, dingen op te zoeken en apps te openen. Geel scherm met een groot zwart gezichtje als microfoonknop.">
+<meta name="apple-mobile-web-app-title" content="Assistent"><meta name="theme-color" content="#ffc62e">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc62e,#241a02);--ink:light-dark(#1f1702,#ffe9ae);--vel:light-dark(#fff6dc,#382a08);--kop:light-dark(#1f1702,#ffc62e);--oog:light-dark(#fff,#241a02);--rood:light-dark(#c42d12,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,-apple-system,system-ui,sans-serif;overflow:hidden}
+#app{height:100%;max-width:680px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) max(16px,env(safe-area-inset-right,0)) env(safe-area-inset-bottom,0) max(16px,env(safe-area-inset-left,0))}
+button,input,select{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer;padding:0 14px;border-radius:22px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+nav{display:flex;gap:2px;padding:8px 0;margin-inline:-8px}nav button{flex:auto;font-weight:600;font-size:15px;padding:0 8px}nav [aria-selected=true]{background:var(--kop);color:var(--bg)}
+section{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
+#praat{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#kop{width:min(56vw,30vh,250px);aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:var(--kop);margin:8px auto 4px;flex:none;position:relative;transition:transform .2s}
+#kop:active{transform:scale(.96)}#kop svg{width:100%;height:100%;display:block}#kop .o{fill:var(--oog);transform-box:fill-box;transform-origin:center;animation:knip 5s infinite}#kop .m{stroke:var(--oog);fill:none;stroke-width:5;stroke-linecap:round}
+#kop .open{fill:var(--oog);display:none;transform-box:fill-box;transform-origin:center}
+@keyframes knip{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+#kop::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--kop);opacity:0}
+.hoort #kop::after{animation:golf 1.3s infinite ease-out}@keyframes golf{from{opacity:.8}to{opacity:0;transform:scale(1.28)}}
+.hoort #kop .open{display:block}.hoort #kop .m,.spreekt #kop .m{display:none}.spreekt #kop .open{display:block;animation:praat .28s infinite alternate}@keyframes praat{from{transform:scale(1,.3)}to{transform:scale(1.4,1)}}
+#status{text-align:center;font-weight:600;margin:10px 0 6px;min-height:25px}
+#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0}
+#chat>:first-child{margin-top:auto}.ik{align-self:flex-end;font-weight:600;padding:4px 2px;max-width:85%;text-align:right}
+.hij{align-self:flex-start;background:var(--vel);border-radius:4px 20px 20px 20px;padding:12px 16px;max-width:92%;overflow-wrap:anywhere}
+.doe{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 18px;border-radius:22px;background:var(--kop);color:var(--bg);font-weight:600;text-decoration:none}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none;flex:none}#chips button{flex:none;border:2px solid var(--ink);font-size:15px;font-weight:600}
+form{display:flex;gap:8px;padding:6px 0 12px;flex:none}input,select{flex:1;width:100%;height:48px;border:0;border-radius:24px;padding:0 18px;background:var(--vel);font-size:17px}
+input::placeholder{color:inherit;opacity:.65}.vol{background:var(--kop);color:var(--bg);font-weight:600;min-height:48px;padding:0 20px}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:14px 0 12px}h2{font-size:21px;line-height:1.2;font-weight:800;margin:28px 0 8px}p{margin:0 0 12px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:8px;border-top:2px solid color-mix(in srgb,var(--ink) 22%,transparent);min-height:52px;overflow-wrap:anywhere}li>span{flex:1;padding:8px 0}li small{display:block;font-size:14px}
+.vink{width:44px;padding:0;flex:none}.vink::before{content:"";display:block;width:24px;height:24px;border:3px solid var(--ink);border-radius:50%;margin:auto}.af .vink::before{background:var(--ink)}.af>span{text-decoration:line-through;opacity:.7}
+.weg{font-size:14px;font-weight:600;padding:0 8px;flex:none}.leeg{opacity:.8}label{display:block;font-weight:600;margin:0 0 12px}label input,label select{margin-top:4px;display:block;font-weight:400}label.aan{display:flex;gap:12px;align-items:center;min-height:44px}label.aan input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--ink)}
+.stapel{flex-wrap:wrap}.stapel>*{flex:1 1 140px}#hulp li{display:block;padding:0}#hulp li button{width:100%;text-align:left;min-height:52px;padding:0;border-radius:0}ol{padding-left:22px}ol li{display:list-item;border:0;min-height:0;margin-bottom:8px}
+#alarm{position:fixed;inset:0;background:var(--rood);color:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;font-size:32px;font-weight:800;line-height:1.1}#alarm button{background:var(--bg);color:var(--ink);font-size:20px;font-weight:800;padding:0 40px;min-height:64px;border-radius:32px}
+#klok{position:fixed;inset:0;width:100%;border-radius:0;background:#1f1702;color:#ffc62e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:600;overflow-wrap:anywhere}#klok b{font-size:min(30vw,60vh);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#klokken{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#klokken b{font-size:28px;font-variant-numeric:tabular-nums;font-weight:800}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<nav role="tablist"><button role="tab" data-t="praat">Praat</button><button role="tab" data-t="lijsten">Lijsten</button><button role="tab" data-t="hulp">Hulp</button><button role="tab" data-t="instel">Instellingen</button></nav>
+<section id="praat">
+ <button id="kop" aria-label="Praat met je assistent"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse class="o" cx="34" cy="43" rx="6" ry="9"/><ellipse class="o" cx="66" cy="43" rx="6" ry="9"/><path class="m" d="M36 65q14 12 28 0"/><ellipse class="open" cx="50" cy="68" rx="9" ry="7"/></svg></button>
+ <div id="status" role="status"></div><div id="klokken"></div><div id="chat" aria-live="polite"></div><div id="chips"></div>
+ <form id="vraag"><input id="zin" autocomplete="off" enterkeyhint="send" placeholder="Of typ je commando" aria-label="Typ je commando"><button class="vol">Doe</button></form>
+</section>
+<section id="lijsten" hidden><h1>Lijsten</h1><h2>Boodschappen</h2><ul id="l-lijst"></ul><form data-voeg="lijst"><input id="n-lijst" placeholder="Iets toevoegen" aria-label="Boodschap toevoegen"><button class="vol">Zet erbij</button></form>
+ <h2>Herinneringen</h2><ul id="l-herinneringen"></ul><h2>Notities</h2><ul id="l-notities"></ul><form data-voeg="notities"><input id="n-notities" placeholder="Nieuwe notitie" aria-label="Notitie toevoegen"><button class="vol">Bewaar</button></form>
+ <h2>Verjaardagen</h2><ul id="l-verjaardagen"></ul><h2>Uitgaven</h2><ul id="l-uitgaven"></ul></section>
+<section id="hulp" hidden><h1>Wat je kunt zeggen</h1><p>Tik op een voorbeeld om het te proberen.</p><div id="voorbeelden"></div></section>
+<section id="instel" hidden><h1>Instellingen</h1>
+ <label>Naam van je assistent<input id="i-naam"></label><label>Jouw voornaam<input id="i-ik" autocomplete="given-name"></label><label>Stad voor het weer<input id="i-stad" placeholder="Bijvoorbeeld Gent"></label>
+ <label>Muziek<select id="i-muziek"><option value="apple music">Apple Music</option><option value="spotify">Spotify</option><option value="youtube">YouTube</option></select></label>
+ <label>Stem<select id="i-stem"></select></label><label class="aan"><input type="checkbox" id="i-spreek">Antwoorden hardop voorlezen</label>
+ <h2>Contacten</h2><p>Om te zeggen: bel mama.</p><ul id="l-contacten"></ul><form class="stapel" id="f-contact"><input id="c-naam" placeholder="Naam" aria-label="Naam"><input id="c-nr" type="tel" placeholder="+32 ..." aria-label="Nummer"><button class="vol">Voeg toe</button></form>
+ <h2>Eigen commando's</h2><ul id="l-eigen"></ul><form class="stapel" id="f-eigen"><input id="e-zin" placeholder="Als ik zeg" aria-label="Als ik zeg"><select id="e-soort" aria-label="Wat er gebeurt"><option value="antwoord">Zeg dit terug</option><option value="link">Open deze link</option><option value="opdracht">Start deze Opdracht</option></select><input id="e-doe" placeholder="Tekst, link of naam" aria-label="Tekst, link of naam"><button class="vol">Voeg toe</button></form>
+ <h2>Starten met Siri</h2><p id="s-proef">Dit werkt pas als de app op je eigen webadres staat. Open deze uitleg daar opnieuw.</p>
+ <div id="s-uitleg"><p>Zeg "Hé Siri, <b id="s-naam"></b>" en spreek dan je commando in. Je maakt dit één keer in de app Opdrachten:</p>
+ <ol><li>Tik op <b>+</b> voor een nieuwe opdracht.</li><li>Voeg <b>Dicteer tekst</b> toe en kies Nederlands als taal.</li><li>Voeg <b>URL-codering</b> toe (in het Engels: URL Encode), met de gedicteerde tekst als invoer.</li><li>Voeg <b>Open URL's</b> toe. Plak daar het adres hieronder en zet de variabele met de gecodeerde tekst er direct achter, zonder spatie.</li><li>Noem de opdracht exact <b class="s-naam2"></b>.</li></ol>
+ <label>Adres om te plakken<input id="s-adres" readonly></label><p><button class="vol" id="s-kopie">Kopieer adres</button></p><p><a class="doe" id="s-test">Test de link</a></p>
+ <p>Siri opent de app in Safari. Gebruik hem dus ook zelf in Safari: een versie op je beginscherm bewaart haar eigen, aparte lijsten.</p></div>
+ <h2>Koppeling met Opdrachten</h2><p>Hiermee maakt je assistent echte iPhone-timers en herinneringen, die ook afgaan als dit scherm dicht is, en leest hij je agenda voor. Maak deze drie in de app Opdrachten, met exact deze namen:</p>
+ <ol><li><b>Assistent timer</b>: voeg "Start timer" toe en kies Opdrachtinvoer als aantal minuten.</li><li><b>Assistent herinnering</b>: voeg "Voeg nieuwe herinnering toe" toe met Opdrachtinvoer als tekst.</li><li><b>Assistent agenda</b>: voeg "Zoek agenda-activiteiten" toe voor vandaag en daarna "Spreek tekst uit".</li></ol>
+ <label class="aan"><input type="checkbox" id="i-koppel">Ik heb ze gemaakt</label>
+ <h2>Back-up</h2><p>Alles wat je bewaart, blijft in deze browser op dit toestel. Safari kan het wissen als je de app lang niet opent, dus maak af en toe een back-up.</p>
+ <label>Back-up<input id="b-tekst" placeholder="Plak hier een back-up om terug te zetten" autocomplete="off"></label><p><button class="vol" id="b-maak">Maak back-up</button> <button class="vol" id="b-zet">Zet terug</button></p><p id="b-status" role="status"></p></section>
+</div><button id="klok" aria-label="Klok sluiten" hidden><b id="k-tijd"></b><span id="k-dag"></span><span id="k-straks"></span></button><div id="alarm" role="alertdialog" aria-label="Alarm" hidden><span id="a-tekst"></span><button id="a-stop">Stop</button></div>
+<script src="brein.js"></script><script>{
+const $=i=>document.getElementById(i),B=Brein,SL='assistent-v1';
+const leeg={naam:'Maatje',ik:'',stad:'',muziek:'apple music',stem:'',spreek:true,koppel:false,timers:[],lijst:[],notities:[],herinneringen:[],uitgaven:[],verjaardagen:[],stopwatch:0,auto:null,contacten:[],eigen:[]};
+let D={...leeg},vorige=null,rec=null,ctx=null,piep=null,luistert=false;
+const laad=()=>{try{D={...leeg,...JSON.parse(localStorage.getItem(SL)||'{}')}}catch{}};laad();
+const bewaar=()=>{try{localStorage.setItem(SL,JSON.stringify(D))}catch{}};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const status=t=>$('status').textContent=t||`Tik en praat met ${D.naam}`;
+
+// Tabs
+const toon=t=>{for(const b of document.querySelectorAll('nav button')){const s=b.dataset.t===t;b.setAttribute('aria-selected',s);$(b.dataset.t).hidden=!s}teken()};
+document.querySelector('nav').onclick=e=>e.target.dataset.t&&toon(e.target.dataset.t);
+
+// Spreken. iOS wil dat de eerste keer uit een tik komt.
+const synth=window.speechSynthesis;let los=false;
+const ontgrendel=()=>{try{ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch{}if(!los&&synth){los=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}};
+document.addEventListener('pointerdown',ontgrendel);document.addEventListener('keydown',ontgrendel);
+const stemmen=()=>{const v=(synth?.getVoices()||[]).filter(v=>/^nl/i.test(v.lang));$('i-stem').replaceChildren(new Option('Standaard',''),...v.map(x=>new Option(`${x.name} (${/BE/i.test(x.lang)?'Vlaams':'Nederlands'})`,x.voiceURI)));$('i-stem').value=D.stem;return v};
+if(synth)synth.onvoiceschanged=stemmen;
+let wacht='';
+function spreek(t){wacht='';if(!D.spreek||!synth)return;synth.cancel();const u=new SpeechSynthesisUtterance(t);const v=stemmen();u.voice=v.find(x=>x.voiceURI===D.stem)||v.find(x=>/BE/i.test(x.lang))||v[0]||null;u.lang=u.voice?.lang||'nl-BE';
+ u.onstart=()=>{wacht='';document.body.classList.add('spreekt')};u.onend=u.onerror=()=>document.body.classList.remove('spreekt');synth.speak(u)}
+
+// Gesprek
+function zeg(t,wie,r){const b=el('div',wie,t);if(r){const a=el(r.ics||r.url?'a':'button','doe',r.label);b.append(el('br'));
+ if(r.ics){a.href=URL.createObjectURL(new Blob([r.ics],{type:'text/calendar'}));a.download='afspraak.ics'}else if(r.url){a.href=r.url;if(/^https?:/.test(r.url)){a.target='_blank';a.rel='noopener'}}else a.onclick=r.klik;b.append(a)}
+ $('chat').append(b);while($('chat').children.length>60)$('chat').firstChild.remove();$('chat').scrollTop=1e9}
+const LIJSTEN=['lijst','notities','herinneringen','timers','uitgaven','verjaardagen'],kopie=()=>JSON.stringify(LIJSTEN.map(k=>D[k]));
+const terug=()=>{if(!vorige)return'Er is niets om ongedaan te maken.';JSON.parse(vorige).forEach((x,i)=>D[LIJSTEN[i]]=x);vorige=null;bewaar();teken();return'Het is teruggezet.'};
+async function doe(zin,auto=true){zin=zin.trim();if(!zin)return;synth?.cancel();zeg(zin,'ik');const oud=kopie();
+ let r;try{r=B.verwerk(zin,D);if(r.then){status('Even opzoeken');r=await r}}catch(e){console.error(e);r={say:'Daar ging iets mis. Probeer het anders te zeggen.'}}
+ if(r.undo)r={say:terug()};else if(kopie()!==oud)vorige=oud;bewaar();teken();status();
+ if(r.kanTerug)r={...r,label:'Zet terug',klik:()=>zeg(terug(),'hij')};
+ zeg(r.say,'hij',r.label?r:null);spreek(r.say);if(r.klok)klokAan();if(r.plaats)plaats();
+ // Via Siri is er nog niet getikt; iOS houdt geluid dan tegen. De eerste tik op het gezicht leest het antwoord alsnog voor.
+ if(!auto&&!los&&D.spreek&&synth){wacht=r.say;status('Tik op mij om het te horen')}
+ // Apps meteen openen als het kan; de knop blijft staan voor als iOS dat weigert.
+ if(auto&&r.url&&!/^(https?:)/.test(r.url)&&!/^Ook/.test(r.label)&&/^Ik (open|start|bel|vraag)/.test(r.say))setTimeout(()=>{location.href=r.url},700)}
+$('vraag').onsubmit=e=>{e.preventDefault();const z=$('zin').value;$('zin').value='';doe(z)};
+
+// Luisteren
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const typ=t=>{status(t);$('zin').focus()};
+$('kop').onclick=()=>{if(wacht){const t=wacht;status();spreek(t);return}if(luistert){rec.stop();return}synth?.cancel();if(!SR)return typ('Tik op de microfoon van je toetsenbord');
+ rec=new SR();rec.lang='nl-BE';rec.interimResults=true;let tekst='',fout='';
+ rec.onresult=e=>{tekst=[...e.results].map(r=>r[0].transcript).join('');status(tekst)};
+ rec.onerror=e=>fout=e.error;
+ rec.onend=()=>{luistert=false;document.body.classList.remove('hoort');if(tekst){status();doe(tekst)}else if(/not-allowed|service|audio-capture|language/.test(fout))typ('Geen microfoon hier. Dicteer via je toetsenbord');else status('Ik hoorde niets. Tik en probeer opnieuw')};
+ try{rec.start();luistert=true;document.body.classList.add('hoort');status('Ik luister')}catch{typ('Dicteer via je toetsenbord')}};
+
+// Lijsten
+function rij(k,x){const li=el('li',x.klaar?'af':''),s=el('span','',x.tekst??x.naam??x.zin);
+ if(k==='lijst'){const v=el('button','vink');v.setAttribute('aria-label','Afvinken: '+x.tekst);v.onclick=()=>{x.klaar=!x.klaar;bewaar();teken()};li.append(v)}
+ const sub=(k==='herinneringen'?(x.op?B.wanneer(new Date(x.op),new Date())+(x.herhaal?', elke '+x.herhaal:''):''):k==='uitgaven'?B.euro(x.bedrag)+', '+new Date(x.op).toLocaleDateString('nl-BE',{day:'numeric',month:'long'}):k==='verjaardagen'?B.volgende(x.dag,x.maand,new Date()).toLocaleDateString('nl-BE',{day:'numeric',month:'long'})+', '+B.over(B.dagenTot(B.volgende(x.dag,x.maand,new Date()),new Date())):'')||(k==='contacten'?x.nummer:k==='eigen'?x.doe:'');if(sub)s.append(el('small','',sub));
+ const w=el('button','weg','Verwijder');w.onclick=()=>{if(LIJSTEN.includes(k))vorige=kopie();D[k]=D[k].filter(y=>y!==x);bewaar();teken()};li.append(s,w);return li}
+function teken(){for(const k of['lijst','herinneringen','notities','verjaardagen','uitgaven','contacten','eigen'])$('l-'+k).replaceChildren(...(D[k].length?D[k].map(x=>rij(k,x)):[el('li','leeg',{lijst:'Je lijst is leeg.',herinneringen:'Zeg: herinner me om 18 uur aan de was.',notities:'Zeg: noteer dat de sleutel bij oma ligt.',verjaardagen:'Zeg: mama is jarig op 3 mei.',uitgaven:'Zeg: ik heb 12 euro uitgegeven aan lunch.',contacten:'Nog geen contacten.',eigen:'Nog geen eigen commando\'s.'}[k])]));tik()}
+for(const f of document.querySelectorAll('[data-voeg]'))f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim(),k=f.dataset.voeg;if(!t)return;i.value='';k==='lijst'?D.lijst.push({id:B.id(),tekst:t,klaar:false}):D.notities.unshift({id:B.id(),tekst:t,op:Date.now()});bewaar();teken()};
+$('f-contact').onsubmit=e=>{e.preventDefault();const naam=$('c-naam').value.trim(),nummer=$('c-nr').value.trim();if(!naam||!nummer)return;D.contacten.push({id:B.id(),naam,nummer});$('c-naam').value=$('c-nr').value='';bewaar();teken()};
+$('f-eigen').onsubmit=e=>{e.preventDefault();const zin=$('e-zin').value.trim(),soort=$('e-soort').value;let d=$('e-doe').value.trim();if(!zin||!d)return;if(soort==='link'){if(/^(javascript|data|vbscript):/i.test(d))return;if(!/^[a-z][\w+.-]*:/i.test(d))d='https://'+d}D.eigen.push({id:B.id(),zin,soort,doe:d});$('e-zin').value=$('e-doe').value='';bewaar();teken()};
+
+// Instellingen
+for(const k of['naam','ik','stad','muziek','stem','spreek','koppel']){const i=$('i-'+k),c=i.type==='checkbox';i.addEventListener('change',()=>{D[k]=c?i.checked:i.value.trim();if(k==='naam'&&!D.naam)i.value=D.naam='Maatje';bewaar();vul();status();if(k==='stem')spreek('Zo klink ik.')})}
+
+function vul(){for(const k of['naam','ik','stad','muziek','stem','spreek','koppel']){const i=$('i-'+k);if(i.type==='checkbox')i.checked=D[k];else i.value=D[k]}$('s-naam').textContent=document.querySelector('.s-naam2').textContent=D.naam}
+const eigen=window===window.top&&location.protocol==='https:',adres=location.origin+location.pathname+'#q=';$('s-proef').hidden=eigen;$('s-uitleg').hidden=!eigen;
+$('s-adres').value=adres;$('s-test').href=adres+encodeURIComponent('hoe laat is het');
+$('s-kopie').onclick=async()=>{try{await navigator.clipboard.writeText(adres);$('s-kopie').textContent='Gekopieerd'}catch{$('s-adres').select()}};
+// Siri kan een tweede tabblad openen: neem over wat daar bewaard is.
+const ververs=()=>{if(document.hidden)return;laad();vul();teken()};
+addEventListener('storage',e=>{if(e.key===SL){laad();vul();teken()}});document.addEventListener('visibilitychange',ververs);addEventListener('pageshow',e=>e.persisted&&ververs());
+
+// Timers en herinneringen
+function toet(){if(!ctx)return;for(const d of[0,.25,.5]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d+.2);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+.2)}}
+function alarm(t){$('a-tekst').textContent=$('alarm').hidden?t:$('a-tekst').textContent+' · '+t;$('alarm').hidden=false;$('a-stop').focus();toet();clearInterval(piep);piep=setInterval(toet,1500);spreek(t)}
+$('a-stop').onclick=()=>{$('alarm').hidden=true;clearInterval(piep);synth?.cancel()};
+function tik(){const n=Date.now(),af=D.timers.filter(t=>t.eind<=n),h=D.herinneringen.filter(h=>h.op&&h.op<=n);
+ if(af.length||h.length){D.timers=D.timers.filter(t=>t.eind>n);D.herinneringen=D.herinneringen.filter(x=>!h.includes(x)||x.herhaal);h.forEach(x=>{if(x.herhaal)x.op=B.naar(x.op,x.herhaal,n)});bewaar();af.forEach(t=>alarm(`Timer van ${B.duurTekst(t.duur)} is klaar`));h.forEach(x=>alarm(`Niet vergeten: ${x.tekst}`));teken();return}
+ klokTik();waak();const sw=D.stopwatch?[{sw:1,eind:n+(n-D.stopwatch)}]:[];
+ $('klokken').replaceChildren(...[...D.timers,...sw].map(t=>{const s=Math[t.sw?'floor':'ceil']((t.eind-n)/1000),p=x=>String(x).padStart(2,'0');return el('b','',(s>=3600?Math.floor(s/3600)+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60))}))}
+setInterval(tik,500);
+
+// Klokscherm, en het scherm wakker houden zolang er een timer loopt
+let slot=null,vraagt=false;
+async function waak(){const wil=!document.hidden&&(!$('klok').hidden||D.timers.length>0);if(!wil){slot?.release().catch(()=>{});slot=null;return}
+ if(slot&&!slot.released||vraagt||!navigator.wakeLock)return;vraagt=true;try{slot=await navigator.wakeLock.request('screen')}catch{}setTimeout(()=>vraagt=false,5000)}
+function klokTik(){if($('klok').hidden)return;const d=new Date(),h=D.herinneringen.filter(h=>h.op).sort((a,b)=>a.op-b.op)[0];$('k-tijd').textContent=d.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});$('k-dag').textContent=d.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});$('k-straks').textContent=D.timers.length?'Timer: '+B.duurTekst(Math.max(0,Math.ceil((D.timers[0].eind-d)/1000))):h?`${h.tekst}, ${B.wanneer(new Date(h.op),d)}`:''}
+function klokAan(){$('klok').hidden=false;klokTik();waak()}
+$('klok').onclick=()=>{$('klok').hidden=true;waak()};
+// Parkeerplek
+function plaats(){if(!navigator.geolocation)return zeg('Je locatie is hier niet beschikbaar.','hij');navigator.geolocation.getCurrentPosition(p=>{D.auto={lat:p.coords.latitude,lon:p.coords.longitude,op:Date.now()};bewaar();const t='Je plek is bewaard. Vraag straks: waar staat mijn auto.';zeg(t,'hij');spreek(t)},()=>{const t='Ik kreeg geen locatie. Sta locatie toe voor Safari in de iPhone-instellingen.';zeg(t,'hij');spreek(t)},{enableHighAccuracy:true,timeout:15000})}
+// Back-up
+$('b-maak').onclick=async()=>{const t=JSON.stringify(D);$('b-tekst').value=t;try{await navigator.clipboard.writeText(t);$('b-status').textContent='Gekopieerd. Plak het in Notities of een mail aan jezelf.'}catch{$('b-tekst').select();$('b-status').textContent='Kopieer de tekst hierboven.'}};
+$('b-zet').onclick=()=>{let n;try{n=JSON.parse($('b-tekst').value)}catch{}
+ const ok=n&&typeof n==='object'&&!Array.isArray(n)&&Object.keys(leeg).every(k=>n[k]===undefined||leeg[k]===null||typeof n[k]===typeof leeg[k]&&Array.isArray(n[k])===Array.isArray(leeg[k])&&(!Array.isArray(n[k])||n[k].every(x=>x&&typeof x==='object')));
+ if(!ok){$('b-status').textContent='Dit is geen geldige back-up. Er is niets veranderd.';return}
+ D={...leeg,...Object.fromEntries(Object.keys(leeg).filter(k=>n[k]!==undefined).map(k=>[k,n[k]]))};D.eigen=D.eigen.filter(e=>e.soort!=='link'||!/^\s*(javascript|data|vbscript):/i.test(e.doe));bewaar();vul();teken();$('b-tekst').value='';$('b-status').textContent='Je back-up is teruggezet.'};
+if(eigen&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// Voorbeelden
+const V={'Elke dag':['Goedemorgen','Herinner me elke dag om 8 uur aan mijn vitamines','Onthoud waar ik sta','Waar staat mijn auto'],'Tijd en timers':['Zet een timer van 10 minuten','Hoe lang nog op de timer','Stop de timer','Start de stopwatch','Hoe laat is het in New York','Hoeveel dagen tot kerst','Klokscherm'],'Onthouden':['Herinner me om 18 uur aan de was','Zet melk en brood op mijn lijst','Wat staat er op mijn boodschappenlijst','Noteer dat de sleutel bij oma ligt','Waar ligt de sleutel','Mama is jarig op 3 mei','Wie is er binnenkort jarig','Ik heb 12 euro uitgegeven aan lunch','Hoeveel heb ik deze maand uitgegeven','Maak ongedaan'],'Agenda en berichten':['Zet tandarts morgen om 15 uur in mijn agenda','Wat staat er in mijn agenda','Bel mama','Stuur een bericht naar mama: ik ben onderweg','Schrijf een mail over het feest'],'iPhone':['Open WhatsApp','Speel Stromae','Navigeer naar Brussel','Apotheek in de buurt','Zoek pannenkoeken'],'Weten':['Wat voor weer wordt het morgen','Wie is Stromae','15 procent van 80','Hoeveel is 5 mijl in kilometer','Hoeveel is 20 dollar in euro','Vertaal goedemorgen naar het Frans','Wanneer gaat de zon onder','Kies tussen pizza en pasta','Vertel een mop']};
+$('voorbeelden').replaceChildren(...Object.entries(V).flatMap(([k,a])=>{const u=el('ul');u.append(...a.map(z=>{const l=el('li'),b=el('button','',z);b.onclick=()=>{toon('praat');doe(z)};l.append(b);return l}));return[el('h2','',k),u]}));
+$('chips').replaceChildren(...['Mijn dag','Zet een timer van 10 minuten','Klokscherm','Wat voor weer wordt het','Wat staat er op mijn boodschappenlijst','Vertel een mop'].map(z=>{const b=el('button','',z);b.onclick=()=>doe(z);return b}));
+
+toon('praat');stemmen();vul();status();zeg('Hallo. Zeg bijvoorbeeld: herinner me om 18 uur aan de was.','hij');
+// Vanuit Siri of Opdrachten: open deze pagina met #q=je zin. Apps openen dan pas na een tik.
+function vanSiri(){const q=location.hash.match(/^#q=(.*)/);if(!q)return;history.replaceState(null,'',location.pathname+location.search);let z=q[1].replace(/\+/g,' ');try{z=decodeURIComponent(z)}catch{}
+ toon('praat');if(z.trim())doe(z,false);else status('Ik hoorde niets. Tik en probeer opnieuw')}
+addEventListener('hashchange',vanSiri);vanSiri();
+}</script></body></html>
