@@ -228,18 +228,42 @@ function gewerkt(data, van, nu) {
   const blok = [...data.uren, ...(data.werkt ? [{van: data.werkt, tot: +nu}] : [])];
   return Math.round(blok.reduce((s, u) => s + Math.max(0, u.tot - Math.max(u.van, van)), 0) / 60000) * 60;
 }
+// Checklists beginnen elke dag opnieuw: een punt is klaar als het vandaag is afgevinkt.
+const zelfdeDag = (ms, nu) => !!ms && new Date(ms).toDateString() === nu.toDateString();
+const open = (lijst, nu) => lijst.filter(i => !zelfdeDag(i.op, nu));
+const CHECK = {openen: 'openingslijst', sluiten: 'sluitlijst'};
+function winkel(z, l, data, nu) {
+  data.openen ??= []; data.sluiten ??= []; data.overdracht ??= [];
+  let m;
+  const welke = t => /openingslijst|openlijst|(?:lijst|checklist) (?:voor|van|om) (?:het |te )?open|om te openen/i.test(t) ? 'openen' : /sluit(?:ings)?lijst|(?:lijst|checklist) (?:voor|van|om) (?:het |te )?sluit|om te sluiten|om af te sluiten/i.test(t) ? 'sluiten' : null;
+  const k = welke(l);
+  if (k) {
+    if (m = z.match(/^(?:zet|voeg|schrijf)\s+(.+?)\s+(?:toe\s+)?(?:op|aan|bij)\s+(?:mijn |de )?\S*lijst.*$/i)) { data[k].push({id: id(), tekst: groot(m[1])}); return {say: `${groot(m[1])} staat op je ${CHECK[k]}.`}; }
+    if (m = z.match(/^(?:haal|schrap|verwijder)\s+(.+?)\s+(?:van|uit)\s+(?:mijn |de )?\S*lijst.*$/i)) { const n = data[k].length; data[k] = data[k].filter(i => i.tekst.toLowerCase() !== m[1].toLowerCase()); return {say: n > data[k].length ? `${groot(m[1])} is van je ${CHECK[k]}.` : `${groot(m[1])} staat niet op je ${CHECK[k]}.`}; }
+    const o = open(data[k], nu);
+    return {say: !data[k].length ? `Je ${CHECK[k]} is leeg. Zeg bijvoorbeeld "zet kassa tellen op mijn ${CHECK[k]}".` : o.length ? `Nog te doen op je ${CHECK[k]}: ${opsom(o.map(i => i.tekst))}.` : `Je ${CHECK[k]} is helemaal klaar.`};
+  }
+  if ((m = z.match(/^(?:noteer|schrijf op|schrijf|onthoud) voor (?:morgen|overmorgen|de volgende (?:shift|keer|dag)|de overdracht|mijn collega'?s?|(?:de )?collega'?s?)\s*(?::|,|dat)?\s+(.+)$/i)) || (m = z.match(/^(?:nieuwe )?overdracht[\s:]+(?!lezen|tonen)(.+)$/i))) {
+    data.overdracht.unshift({id: id(), tekst: groot(m[1]), op: +nu}); return {say: `Staat in de overdracht. Je hoort het als je weer inklokt.`};
+  }
+  if (/overdracht/.test(l)) { const o = data.overdracht.filter(i => !i.gelezen); return {say: o.length ? `Overdracht: ${o.map(i => i.tekst).join('. ')}.` : 'Er is geen nieuwe overdracht.'}; }
+  return null;
+}
 function werk(z, l, data, nu) {
+  const w = winkel(z, l, data, nu); if (w) return w;
   data.werk ??= []; data.uren ??= []; data.werkt ??= 0;
   let m;
   const LW = "(?:mijn |de )?(?:werklijst(?:je)?|werktaken|takenlijst(?: van (?:het )?werk)?|lijst (?:van|voor) (?:het )?werk|werk)";
   if (/^(?:ik begin (?:nu )?(?:met werken|te werken|aan mijn werk)|ik start met werken|start (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?in|inklokken)$/.test(l)) {
     if (data.werkt) return {say: `Je bent al ingeklokt sinds ${klok(new Date(data.werkt))}.`};
-    data.werkt = +nu; return {say: `Ingeklokt om ${klok(nu)}. Werk ze!`};
+    data.werkt = +nu;
+    const v = data.overdracht.filter(i => !i.gelezen), o = open(data.openen, nu).length; v.forEach(i => { i.gelezen = +nu; });
+    return {say: `Ingeklokt om ${klok(nu)}.` + (v.length ? ` Overdracht: ${v.map(i => i.tekst).join('. ')}.` : '') + (o ? ` Nog ${o} ${o === 1 ? 'punt' : 'punten'} op je openingslijst.` : '') + ' Werk ze!'};
   }
   if (/^(?:ik (?:stop|ben klaar) met (?:werken|mijn werk)|stop (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?uit|uitklokken)$/.test(l)) {
     if (!data.werkt) return {say: 'Je bent niet ingeklokt.'};
     const s = Math.round((nu - data.werkt) / 60000) * 60; data.uren.unshift({id: id(), van: data.werkt, tot: +nu}); data.werkt = 0;
-    return {say: `Uitgeklokt om ${klok(nu)}. Je werkte ${duurTekst(s) || 'minder dan een minuut'}.`};
+    return {say: `Uitgeklokt om ${klok(nu)}. Je werkte ${duurTekst(s) || 'minder dan een minuut'}.` + ((o => o ? ` Let op: nog ${o} ${o === 1 ? 'punt' : 'punten'} open op je sluitlijst.` : '')(open(data.sluiten, nu).length))};
   }
   if (/gewerkt|werkuren/.test(l)) {
     const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()); let p = 'vandaag';
@@ -268,6 +292,8 @@ function werk(z, l, data, nu) {
   }
   if ((m = z.match(/^(?:vink|streep)\s+(.+?)\s+af$/i)) || (m = z.match(/^(?:ik ben )?klaar met\s+(.+)$/i))) {
     const t = [...data.werk, ...data.lijst].find(t => !t.klaar && t.tekst.toLowerCase() === m[1].toLowerCase()) || data.werk.find(t => !t.klaar && t.tekst.toLowerCase().includes(m[1].toLowerCase()));
+    const c = t ? null : [...open(data.openen, nu), ...open(data.sluiten, nu)].find(i => i.tekst.toLowerCase().includes(m[1].toLowerCase()));
+    if (c) { c.op = +nu; return {say: `${c.tekst} is afgevinkt.`}; }
     if (!t) return {say: `Ik vind ${m[1]} niet op je lijsten.`}; t.klaar = true; return {say: `${t.tekst} is afgevinkt.`};
   }
   if (/werklijst|werktaken|taken/.test(l) || /^wat (?:moet|staat|is|heb).*\bwerk\b/.test(l)) {
@@ -286,6 +312,7 @@ function extra(z, l, data, nu) {
   if (/^goeie?morgen$|^goedemorgen$|\bmijn dag\b|dagoverzicht|^(?:geef )?(?:een )?overzicht/.test(l)) return overzicht(data, nu);
   if (/klokscherm|grote klok|bureauklok/.test(l)) return {say: 'Klok aan. Tik om te sluiten.', klok: true};
   if (m = z.match(/^hoe laat is het (?:nu )?in (.+)$/i)) return wereldtijd(m[1], nu);
+  if (/\bdroog\b|wanneer (?:regent|gaat het regenen)|(?:gaat|zal) het regenen|regen per uur|kan ik .*(?:skaten|skateboarden|longboarden|buiten sporten)|skateweer/.test(l) && !/noteer|herinner|lijst/.test(l)) return droog(net((z.match(/\s(?:in|te)\s+(.+)$/i)?.[1] || data.stad || '').replace(/\b(morgen|vandaag|nu|buiten)\b/gi, '')) || data.stad, /\bmorgen\b/.test(l), /skate|longboard|sporten/.test(l), nu);
   if (/zonsondergang|zonsopgang|\bzon (?:onder|op)\b/.test(l)) return zon(z.match(/\sin\s+(.+)$/i)?.[1] || data.stad);
   if (/weeknummer|welke week|hoeveelste week/.test(l)) { const d = new Date(Date.UTC(nu.getFullYear(), nu.getMonth(), nu.getDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7)); return {say: `Het is week ${Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)}.`}; }
   if (/stopwatch/.test(l)) {
@@ -331,6 +358,26 @@ function extra(z, l, data, nu) {
   return null;
 }
 
+// Regen per uur: "blijft het droog", "wanneer regent het", "kan ik gaan skaten"
+async function droog(stad, morgen, skaten, nu) {
+  if (!stad) return {say: 'Voor welke stad? Vul je stad in bij Instellingen, of zeg bijvoorbeeld "blijft het droog in Gent".'};
+  try {
+    const g = await plek(stad); if (!g) return {say: `Ik vind geen plaats met de naam ${stad}.`};
+    const w = await haal(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=time&hourly=precipitation,precipitation_probability,wind_speed_10m,temperature_2m&timezone=auto&past_hours=2&forecast_days=2`);
+    const h = w.hourly, dag = w.current.time.slice(0, 10), nuUur = w.current.time.slice(0, 13), dagen = [...new Set(h.time.map(t => t.slice(0, 10)))], d = morgen ? dagen[dagen.indexOf(dag) + 1] : dag;
+    const uren = h.time.map((t, i) => ({t, u: +t.slice(11, 13), nat: h.precipitation[i] >= .1 && h.precipitation_probability[i] >= 30 || h.precipitation_probability[i] >= 55, mm: h.precipitation[i], wind: h.wind_speed_10m[i], gr: h.temperature_2m[i]}));
+    const kijk = uren.filter(x => x.t.slice(0, 10) === d && (morgen ? x.u >= 8 : x.t.slice(0, 13) >= nuUur) && x.u <= 22);
+    if (!kijk.length) return {say: 'De dag is bijna om. Vraag het voor morgen.'};
+    const blok = []; for (const x of kijk) { const b = blok[blok.length - 1]; if (b && b.nat === x.nat) b.tot = x.u + 1; else blok.push({nat: x.nat, van: x.u, tot: x.u + 1}); }
+    const wie = `${morgen ? 'Morgen' : 'Vandaag'} in ${g.name}`, regen = blok.filter(b => b.nat), dr = blok.filter(b => !b.nat).sort((a, b) => (b.tot - b.van) - (a.tot - a.van))[0];
+    let say = !regen.length ? `${wie} blijft het droog.` : !dr ? `${wie} blijft het regenachtig.` : `${wie} kans op regen ${opsom(regen.map(b => `van ${b.van} tot ${b.tot} uur`))}. Droog van ${dr.van} tot ${dr.tot} uur.`;
+    if (skaten) {
+      const net2 = !morgen && uren.some(x => x.t.slice(0, 13) < nuUur && x.mm >= .1), wind = Math.max(...kijk.filter(x => !x.nat).map(x => x.wind), 0);
+      say = (dr && dr.tot - dr.van >= 2 ? 'Ja, er is tijd om te skaten. ' : 'Liever binnen skaten. ') + say + (net2 ? ' Het heeft net geregend, dus de grond kan nog nat zijn.' : '') + (dr && wind >= 35 ? ` Wel veel wind, tot ${Math.round(wind)} kilometer per uur.` : '');
+    }
+    return {say};
+  } catch { return {say: 'Ik kan het weer nu niet ophalen.', url: zoek('regen ' + stad), label: 'Zoek het weer op'}; }
+}
 async function wiki(q) {
   try {
     const j = await haal(`https://nl.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`);
@@ -466,6 +513,6 @@ const naar = (op, her, nu) => { const d = new Date(op); do d.setDate(d.getDate()
 // Maakt een antwoord natuurlijker om voor te lezen: "15:00" wordt "15 uur".
 const spreekbaar = t => t.replace(/\b0?(\d{1,2}):00\b/g, '$1 uur').replace(/\b0?(\d{1,2}):0?(\d{1,2})\b/g, '$1 uur $2').replace(/€\s*(\d+(?:,\d+)?)/g, '$1 euro').replace(/["„”]/g, '').replace(/\s*\(([^)]*)\)/g, ', $1,').replace(/\s+/g, ' ').replace(/,\s*([.,])/g, '$1').trim();
 const zinnen = t => spreekbaar(t).match(/[^.!?]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)[^.!?]*)*[.!?]*/g)?.map(x => x.trim()).filter(Boolean) || [];
-const api = {spreekbaar, zinnen, ics, gewerkt, naar, euro, over, dagenTot, volgende, verwerk, moment, duur, duurTekst, reken, wanneer, opdracht, id};
+const api = {open, spreekbaar, zinnen, ics, gewerkt, naar, euro, over, dagenTot, volgende, verwerk, moment, duur, duurTekst, reken, wanneer, opdracht, id};
 if (typeof module !== 'undefined') module.exports = api; else root.Brein = api;
 })(this);

@@ -74,9 +74,16 @@ t('herinner me om 18 uur aan de was', om(/^de was$/, 11, 26, 18, 0));
 { const d = nieuw(); verwerk('werktaak offerte om 16 uur', d, nu); d.werk[0].gemeld = true; assert.match(verwerk('verzet offerte naar morgen om 9 uur', d, nu).say, /morgen om 09:00/); assert.equal(d.werk[0].gemeld, undefined);
   assert.match(verwerk('wat staat er op mijn werklijst', d, new Date(2026, 11, 28)).say, /Te laat: Offerte/); assert.match(verwerk('wat staat er vandaag op mijn werklijst', d, nu).say, /vandaag geen/); }
 { const b = require('./brein.js'); assert.equal(b.spreekbaar('Tandarts, morgen om 15:00. Om 09:05 bus (lijn 3).'), 'Tandarts, morgen om 15 uur. Om 9 uur 5 bus, lijn 3.'); assert.equal(b.zinnen('Hallo. Het is 3.5 graden! Goed?').length, 3); }
+{ const d = nieuw(); verwerk('zet kassa tellen op mijn sluitlijst', d, nu); verwerk('zet lichten aan op de openingslijst', d, nu); assert.equal(d.sluiten[0].tekst, 'Kassa tellen'); assert.equal(d.openen[0].tekst, 'Lichten aan'); assert.equal(d.lijst.length, 0);
+  assert.match(verwerk('noteer voor morgen: levering controleren', d, nu).say, /overdracht/); assert.equal(d.overdracht[0].tekst, 'Levering controleren'); assert.equal(d.notities.length, 0);
+  assert.match(verwerk('klok in', d, nu).say, /Overdracht: Levering controleren.*1 punt op je openingslijst/); assert.match(verwerk('wat is de overdracht', d, nu).say, /geen nieuwe/);
+  assert.match(verwerk('vink lichten aan af', d, nu).say, /afgevinkt/); assert.match(verwerk('openingslijst', d, nu).say, /helemaal klaar/); assert.match(verwerk('wat staat er op mijn openingslijst', d, new Date(2026, 11, 27, 9)).say, /Lichten aan/);
+  assert.match(verwerk('klok uit', d, nu).say, /1 punt open op je sluitlijst/); assert.match(verwerk('haal kassa tellen van mijn sluitlijst', d, nu).say, /is van/); }
 t('welterusten', url(/name=Slaap/)); t('blabla', zegt(/ken ik niet/));
 assert.equal(reken('2+3*4'), 14); assert.equal(reken('(2+3)*4'), 20); assert.equal(reken('1.000 plus 1'), 1001);
-global.fetch = async u => ({ok: true, json: async () => /geocoding/.test(u) ? {results:[{name:'Gent',timezone:'America/New_York',latitude:51,longitude:3.7}]} : /frankfurter/.test(u) ? {rates:{EUR:.9}} : /sunrise/.test(u) ? {daily:{sunrise:['2026-12-26T08:45'],sunset:['2026-12-26T16:41']}} : /wikipedia/.test(u) ? {query:{pages:{1:{title:'Stromae',extract:'Stromae is een zanger.'}}}} : {current:{temperature_2m:6.4,weather_code:3},daily:{weather_code:[3,61],temperature_2m_max:[8,7],temperature_2m_min:[2,1],precipitation_probability_max:[10,80]}}});
+const uur = (dag, u) => `2026-12-${dag}T${String(u).padStart(2, '0')}:00`;
+const REGEN = {current: {time: '2026-12-26T10:15'}, hourly: {time: [...Array(48)].map((_, i) => uur(26 + Math.floor(i / 24), i % 24)), precipitation: [...Array(48)].map((_, i) => i === 9 || i === 15 || i === 16 ? 1 : 0), precipitation_probability: [...Array(48)].map((_, i) => i === 15 || i === 16 ? 80 : 5), wind_speed_10m: Array(48).fill(40), temperature_2m: Array(48).fill(8)}};
+global.fetch = async u => ({ok: true, json: async () => /hourly/.test(u) ? REGEN : /geocoding/.test(u) ? {results:[{name:'Gent',timezone:'America/New_York',latitude:51,longitude:3.7}]} : /frankfurter/.test(u) ? {rates:{EUR:.9}} : /sunrise/.test(u) ? {daily:{sunrise:['2026-12-26T08:45'],sunset:['2026-12-26T16:41']}} : /wikipedia/.test(u) ? {query:{pages:{1:{title:'Stromae',extract:'Stromae is een zanger.'}}}} : {current:{temperature_2m:6.4,weather_code:3},daily:{weather_code:[3,61],temperature_2m_max:[8,7],temperature_2m_min:[2,1],precipitation_probability_max:[10,80]}}});
 (async () => {
   assert.match((await verwerk('wat voor weer wordt het morgen', nieuw(), nu)).say, /Morgen in Gent: regen/);
   assert.match((await verwerk('wie is Stromae', nieuw(), nu)).say, /zanger/);
@@ -84,5 +91,8 @@ global.fetch = async u => ({ok: true, json: async () => /geocoding/.test(u) ? {r
   assert.match((await verwerk('hoe laat is het in New York', nieuw(), new Date(Date.UTC(2026, 11, 26, 10)))).say, /05:00/);
   assert.match((await verwerk('wanneer gaat de zon onder', nieuw(), nu)).say, /16:41/);
   assert.match((await verwerk('goedemorgen', nieuw(), nu)).say, /Goedemorgen.*Gent.*geen herinneringen/);
+  assert.equal((await verwerk('blijft het droog', nieuw(), nu)).say, 'Vandaag in Gent kans op regen van 15 tot 17 uur. Droog van 17 tot 23 uur.');
+  assert.match((await verwerk('blijft het morgen droog', nieuw(), nu)).say, /Morgen in Gent blijft het droog/);
+  assert.match((await verwerk('kan ik gaan skaten', nieuw(), nu)).say, /^Ja.*nog nat.*wind, tot 40/);
   console.log(fout ? fout + ' fouten' : 'alles ok'); process.exit(fout ? 1 : 0);
 })();
