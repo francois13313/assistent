@@ -3,6 +3,7 @@ import SwiftUI
 struct Bericht: Identifiable, Equatable {
     let id = UUID(); var vraag: String; var tekst: String
     var url: URL?; var label: String?; var terug = false
+    var apparaat: Antwoord.Apparaat?
 }
 
 /// Bewaart alles en verbindt het brein met iOS.
@@ -50,7 +51,7 @@ struct Bericht: Identifiable, Equatable {
         vorige = nil; return "Het is teruggezet."
     }
 
-    func vraag(_ ruw: String) async -> Bericht {
+    func vraag(_ ruw: String, voerUit: Bool = true) async -> Bericht {
         let zin = ruw.trimmingCharacters(in: .whitespacesAndNewlines)
         bezig = true; defer { bezig = false }
         ververs()
@@ -67,6 +68,7 @@ struct Bericht: Identifiable, Equatable {
             if let l = await waar.nu() { g.auto = Plek(lat: l.coordinate.latitude, lon: l.coordinate.longitude, op: Date.now.ms); b.tekst = "Je plek is bewaard. Vraag straks: waar staat mijn auto." }
             else { b.tekst = "Ik kreeg geen locatie. Zet locatie aan bij Instellingen, Maatje." }
         }
+        if let x = a.apparaat { if voerUit { b.tekst = await Toestel.doe(x) ?? b.tekst } else { b.apparaat = x } }
         gesprek.append(b); if gesprek.count > 40 { gesprek.removeFirst() }
         return b
     }

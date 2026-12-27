@@ -9,7 +9,7 @@ struct PraatView: View {
     @State private var melding: String?
     @FocusState private var typt: Bool
     @Environment(\.openURL) private var open
-    private let snel = [("Mijn dag", "sun.max.fill", "Mijn dag"), ("Timer 10 min", "timer", "Zet een timer van 10 minuten"), ("Mijn lijst", "cart.fill", "Wat staat er op mijn boodschappenlijst"), ("Agenda", "calendar", "Wat staat er vandaag in mijn agenda")]
+    private let snel = [("Mijn dag", "sun.max.fill", "Mijn dag"), ("Timer 10 min", "timer", "Zet een timer van 10 minuten"), ("Zaklamp", "flashlight.on.fill", "Zet de zaklamp aan"), ("Agenda", "calendar", "Wat staat er vandaag in mijn agenda")]
 
     private var status: String {
         if oor.luistert { return oor.tekst.isEmpty ? "Ik luister" : oor.tekst }
@@ -123,6 +123,7 @@ struct HulpView: View {
         ("Onthouden", "brain", ["Herinner me om 18 uur aan de was", "Herinner me elke dag om 8 uur aan mijn vitamines", "Zet melk en brood op mijn lijst", "Noteer dat de sleutel bij oma ligt", "Waar ligt de sleutel", "Mama is jarig op 3 mei", "Ik heb 12 euro uitgegeven aan lunch", "Maak ongedaan"]),
         ("Agenda en berichten", "calendar", ["Wat staat er morgen in mijn agenda", "Zet tandarts morgen om 15 uur in mijn agenda", "Bel mama", "Stuur een bericht naar mama: ik ben onderweg", "Schrijf een mail over het feest"]),
         ("Apps en onderweg", "iphone", ["Open WhatsApp", "Speel Stromae", "Navigeer naar Brussel", "Apotheek in de buurt", "Onthoud waar ik sta", "Waar staat mijn auto"]),
+        ("iPhone bedienen", "slider.horizontal.3", ["Zet de zaklamp aan", "Zet het volume op 50 procent", "Zet het scherm feller", "Pauzeer de muziek", "Volgend nummer", "Welk nummer is dit", "Hoeveel batterij heb ik nog", "Hoeveel opslag is er vrij", "Typ ik ben er over 10 minuten", "Zet wifi uit"]),
         ("Weten", "lightbulb", ["Wat voor weer wordt het morgen", "Wie is Stromae", "15 procent van 80", "Hoeveel is 5 mijl in kilometer", "Hoeveel is 20 dollar in euro", "Vertaal goedemorgen naar het Frans", "Hoeveel dagen tot kerst"])]
     var body: some View {
         NavigationStack {

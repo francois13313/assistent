@@ -4,7 +4,9 @@ import JavaScriptCore
 struct Antwoord: Decodable {
     struct Afspraak: Decodable { var titel: String; var op: Double }
     struct Agenda: Decodable { var van: Double; var tot: Double; var naam: String }
+    struct Apparaat: Decodable, Equatable { var wat: String; var getal: Double?; var stap: Double?; var tekst: String? }
     var say: String?
+    var apparaat: Apparaat?
     var url: String?, label: String?
     var undo: Bool?, kanTerug: Bool?, klok: Bool?, plaats: Bool?
     var afspraak: Afspraak?, agenda: Agenda?

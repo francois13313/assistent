@@ -22,6 +22,7 @@ struct InstellingenView: View {
                     Picker("Stem", selection: $w.g.stem) { Text("Standaard").tag(""); ForEach(Stem.stemmen, id: \.identifier) { Text($0.name + ($0.language == "nl-BE" ? " (Vlaams)" : "")).tag($0.identifier) } }
                 }
                 Section { SiriTipView(intent: VraagMaatje()); ShortcutsLink() } header: { Text("Siri") } footer: { Text("Zeg \"Hé Siri, vraag Maatje\", wacht op de vraag en geef je commando. Siri kent de app altijd als Maatje, ook als je hier een andere naam kiest.") }
+                Section { NavigationLink("Wifi, bluetooth en andere schakelaars") { SchakelView() } } header: { Text("iPhone bedienen") }
                 Section {
                     ForEach(w.g.eigen) { e in VStack(alignment: .leading) { Text(e.zin); Text(e.doe).font(.footnote).foregroundStyle(.secondary) } }.onDelete { w.g.eigen.remove(atOffsets: $0) }
                     TextField("Als ik zeg", text: $zin)
@@ -38,5 +39,25 @@ struct InstellingenView: View {
             }
             .scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle("Instellingen").toolbarBackground(.hidden, for: .navigationBar)
         }
+    }
+}
+
+/// Apple laat apps deze schakelaars niet zelf omzetten; via een eigen opdracht kan het wel.
+struct SchakelView: View {
+    @Environment(\.openURL) private var open
+    private let namen = ["Wifi", "Bluetooth", "Niet storen", "Vliegtuigmodus", "Energiebesparing", "Mobiele data", "Donkere modus", "Lampen"]
+    var body: some View {
+        List {
+            Section {
+                Text("1. Tik op Maak nieuwe opdracht.\n2. Zoek de taak, bijvoorbeeld Stel wifi in, en kies Uit.\n3. Geef de opdracht exact de naam hieronder, bijvoorbeeld Wifi uit.\n4. Zeg tegen Maatje: zet wifi uit.")
+                Button("Maak nieuwe opdracht") { if let u = URL(string: "shortcuts://create-shortcut") { open(u) } }.font(.headline)
+            } header: { Text("Eén keer instellen") } footer: { Text("Maak alleen de schakelaars die je gebruikt. Zet je wifi en mobiele data uit, dan werken weer en opzoeken niet.") }
+            Section("Namen, tik om te kopiëren") {
+                ForEach(namen, id: \.self) { n in
+                    HStack { Text(n); Spacer(); ForEach(["aan", "uit"], id: \.self) { s in Button(s) { UIPasteboard.general.string = "\(n) \(s)" }.buttonStyle(.bordered).accessibilityLabel("Kopieer \(n) \(s)") } }
+                }
+            }
+            Section("Alles met je stem") { Text("In andere apps tikken en typen kan met Stembediening van Apple: iPhone-instellingen, Toegankelijkheid, Stembediening. Maatje zelf mag dat niet.") }
+        }.scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle("Schakelaars").navigationBarTitleDisplayMode(.inline)
     }
 }

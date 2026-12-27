@@ -38,6 +38,8 @@ targets:
         NSCalendarsFullAccessUsageDescription: Hiermee leest Maatje je agenda voor en zet het afspraken erin.
         NSContactsUsageDescription: Hiermee vindt Maatje het nummer van wie je wilt bellen of een bericht wilt sturen.
         NSLocationWhenInUseUsageDescription: Hiermee onthoudt Maatje waar je geparkeerd staat.
+        NSAppleMusicUsageDescription: Hiermee kan Maatje je muziek starten, pauzeren en overslaan.
+        CFBundleURLTypes: [{CFBundleURLName: io.github.francois13313.maatje, CFBundleURLSchemes: [maatje]}]
         NSAlarmKitUsageDescription: Hiermee gaan je timers en herinneringen ook af als je iPhone op stil staat.
   MaatjeTests:
     type: bundle.unit-test

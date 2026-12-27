@@ -7,7 +7,12 @@ struct VraagMaatje: AppIntent, ForegroundContinuableIntent {
     @Parameter(title: "Commando", requestValueDialog: "Wat kan ik doen?") var zin: String
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let b = await Winkel.deel.vraag(zin)
+        var b = await Winkel.deel.vraag(zin, voerUit: false)
+        if let a = b.apparaat {
+            // Zaklamp, scherm en klembord mogen van iOS alleen als de app open is.
+            if ["zaklamp", "helderheid", "volume", "klembord", "kopieer"].contains(a.wat) { try await requestToContinueInForeground { } }
+            b.tekst = await Toestel.doe(a) ?? b.tekst
+        }
         if b.meteen, let u = b.url { try await requestToContinueInForeground { await UIApplication.shared.open(u) } }
         return .result(dialog: IntentDialog(stringLiteral: b.tekst))
     }
