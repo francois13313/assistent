@@ -249,11 +249,60 @@ function winkel(z, l, data, nu) {
   if (/overdracht/.test(l)) { const o = data.overdracht.filter(i => !i.gelezen); return {say: o.length ? `Overdracht: ${o.map(i => i.tekst).join('. ')}.` : 'Er is geen nieuwe overdracht.'}; }
   return null;
 }
+// Werktaken herkennen in gewone spreektaal: "zet op mijn werklijst dat ik morgen de klant moet bellen".
+const WL = String.raw`(?:(?:mijn|m'n|de|het|onze|een)\s+)?(?:werks?[\s-]?lijst(?:je)?|werk[\s-]?taken|taken[\s-]?lijst(?:\s+(?:van|voor)\s+(?:het\s+|mijn\s+)?werk)?|lijst(?:je)?\s+(?:van|voor|op)\s+(?:het\s+|mijn\s+)?werk)`;
+const W1 = String.raw`(?:(?:mijn|m'n|het|de)\s+)?werk`, ZETTEN = String.raw`(?:\s+(?:toe|(?:te\s+)?zetten|toe\s?te\s?voegen|toevoegen|plaatsen|schrijven|noteren))?(?=[\s,:]|$)`;
+const LIJSTM = new RegExp(String.raw`(?:^|\s)(?:(?:voor|op|in|aan|bij|naar)\s+)?${WL}${ZETTEN}[,:]?`, 'i'), WERKM = new RegExp(String.raw`(?:^|\s)(?:voor|op|bij|aan)\s+${W1}${ZETTEN}[,:]?`, 'i');
+const TAAK = /^(?:(?:maak|zet|noteer|voeg|schrijf)\s+)?(?:een\s+|mijn\s+)?(?:nieuwe?\s+)?(?:werk[\s-]?(?:taak|herinnering)|taak(?:\s+(?:voor|op|bij)\s+(?:het\s+|mijn\s+)?werk)?)(?:\s+toe)?(?=[\s:,]|$)[\s:,]*/i;
+const GEENTAAK = /^(?:wat|welke|hoe|hoeveel|wanneer|waar|wie|toon|lees|geef|laat|heb|staat|staan|is|zijn|moet ik|moeten we|haal|verwijder|wis|schrap|vink|streep|(?:ik ben )?klaar|verzet|verplaats|verschuif|open|navigeer|route|bel|stuur|zoek|speel|start|stop|ik ben|ik werk)(?=\s|$)/i;
+// Haalt de aanloop weg, zodat alleen de taak overblijft.
+function kern(t) {
+  let dat = false, om = false, oud;
+  t = net(t.replace(/^[\s,:;-]+/, ''));
+  do {
+    oud = t;
+    t = net(t.replace(/^(?:zet|voeg|plaats|maak|noteer|onthoud|schrijf(?: op)?)(?=\s|$)(?=\s*(?:$|er\b|dat\b|om\b|een\b|nieuwe?\b|nog\b|ook\b|even\b|toe\b|:))/i, '').replace(/^(?:herinner|help)\s+(?:me|mij)(?=\s|$)|^(?:me|mij)\s+(?:er\s?aan\s+)?herinneren(?=\s|$)|^(?:vergeet|vergeten)(?:\s+niet)?(?=\s|$)|^niet\s+vergeten(?=\s|$)|^denk(?=\s+(?:er\s?)?aan)/i, x => { if (/verge/i.test(x)) om = true; return ''; })
+      .replace(/^(?:een\s+)?(?:nieuwe?\s+)?(?:herinnering|reminder|werktaak|taak)(?=\s|$)/i, '').replace(/^(?:ik\s+moet|we\s+moeten|moet\s+ik|moeten\s+we|ik\s+wil)(?=\s)/i, '')
+      .replace(/^dat(?:\s+(?:ik|we|wij))?(?=\s)/i, x => { dat = true; return ''; }).replace(/^om(?=\s)/i, () => { om = true; return ''; }).replace(/^(?:er\s?aan|aan|te denken|te|toe|nog|ook|even|eens|voor|:|,)(?=\s|$)/i, ''));
+  } while (t !== oud);
+  if (dat) t = t.replace(/\s(?:moet|moeten|wil)(?=\s\S+(?:\s\S+)?$)/i, '').replace(/\s(?:moet|moeten)$/i, '').replace(/^(.+)\s(\S+)\s(is|zijn)$/i, '$1 $3 $2');
+  if (om || dat) t = t.replace(/\s(mee|op|af|aan|uit|in|na|door|weg|terug|klaar)\s+te\s+(\S+)$/i, ' $1$2').replace(/(^|\s)te\s+(\S+)$/i, '$1$2');
+  return net(t.replace(/^[\s,:;-]+|[\s,:;.!-]+$/g, '').replace(/\s+(?:voor|tegen|om|op|zetten|toevoegen)$/i, ''));
+}
+function nieuweTaak(ruw, data, nu, alles) {
+  const stil = /\s+zonder (?:een )?melding\b/i, kaal = net(ruw.replace(stil, '').replace(/\s+met (?:een )?melding\b/i, ''));
+  const vast = alles || TAAK.test(kaal);
+  if (!vast && GEENTAAK.test(kaal) || /\b(?:elke|iedere|dagelijks)\b/i.test(kaal) && !vast) return null;
+  // "om een klant te bellen" is geen uur, en "voor maandag" is gewoon maandag
+  const zin = kaal.replace(TAAK, '').replace(/\bom een (?!uur\b)(?=\S)/i, 'om eén ').replace(new RegExp(`(^|\\s)(?:voor|tegen)\\s+(?=(?:morgen|overmorgen|vandaag|${DAGEN.join('|')})(?:\\s|$))`, 'i'), '$1');
+  const x = moment(zin, nu), t = net((x.when ? x.rest : zin).replace('eén ', 'een '));
+  const lijst = LIJSTM.test(t), werk = !lijst && WERKM.test(t);
+  if (!vast) {
+    if (/openingslijst|sluit\w*lijst|overdracht/i.test(t)) return null;
+    const begin = new RegExp(String.raw`^(?:voor|op|bij)\s+${W1}[\s,:]+(?!(?:is|was|ben|heb|had|gaat|ging)\b)\S`, 'i').test(t);
+    const zet = new RegExp(String.raw`^(?:zet|voeg|plaats|schrijf)\s.*\s(?:op|aan|bij)\s+${W1}(?:\s+toe)?$|^(?:zet|voeg|plaats|schrijf(?:\s+op)?|noteer|onthoud)\s+(?:toe\s+)?(?:voor|op|bij|aan)\s+${W1}(?=[\s,:]|$)`, 'i').test(t);
+    const zeg = /^(?:herinner (?:me|mij)|help (?:me|mij)|(?:me|mij) (?:er ?aan )?herinneren|vergeet|niet vergeten|denk (?:er ?)?aan|ik moet|we moeten|moet ik|moeten we|(?:maak |zet |voeg )?(?:een )?(?:nieuwe )?(?:herinnering|reminder))(?=\s|$)/i.test(t);
+    const los = /^werk[\s:,]+(?!(?:ze|je|jij|jullie|mee|aan|is|was|af|uit|door|samen|in|op)\b)\S/i.test(t) && t;
+    if (!lijst && (/\b(?:agenda|timer|wekker|boodschap\w*)\b|\bmijn lijst(?:je)?\b/i.test(t) || !(werk && (begin || zet || zeg)) && !los)) return null;
+  }
+  const v = q => net(net(q).replace(/^(?:zet|voeg|plaats|noteer|onthoud|schrijf(?:\s+op)?)(?=\s|$)/i, '').replace(/\stoe$/i, ''));
+  let taak = kern(lijst ? v(t.replace(LIJSTM, ' ')) : werk ? (vast ? net : v)(t.replace(WERKM, ' ')) : t.replace(/^werk[\s:,]+/i, ''));
+  if (/^(?:zijn|komen|blijven)$/i.test(taak)) taak = 'op het werk ' + taak;
+  if (!vast && lijst && !/^(?:zet|voeg|plaats|maak|noteer|onthoud|schrijf|herinner|nieuwe?|een)\b/i.test(t) && (!taak || /^(?:voor)?lezen$|^(?:tonen|bekijken|openen|wissen|leeg\w*)$/i.test(taak))) return null;
+  if (!taak || /^(?:iets|wat|een taak|dit|dat)$/i.test(taak)) { data.wachtOp = +nu; return {say: 'Wat moet je doen voor je werk?', luister: true}; }
+  if (/^maak .*\bleeg$/i.test(t)) return null;
+  data.wachtOp = 0;
+  const meld = !!x.when && !stil.test(ruw); data.werk.push({id: id(), tekst: groot(taak), klaar: false, ...(x.when ? {op: +x.when, meld} : {})});
+  if (!x.when) return {say: `${groot(taak)} staat bij je werk.`};
+  const kort = `${groot(taak)} staat bij je werk, ${wanneer(x.when, nu)}.`;
+  if (!meld) return {say: kort};
+  if (data.native) return {say: kort + (data.werkMeld === false ? ' Je werkmeldingen staan uit.' : ' Je krijgt een melding.')};
+  return {say: kort + ' Tik op de knop voor een melding via je agenda.', ics: ics('Werk: ' + groot(taak), x.when), label: 'Melding via agenda'};
+}
 function werk(z, l, data, nu) {
   const w = winkel(z, l, data, nu); if (w) return w;
   data.werk ??= []; data.uren ??= []; data.werkt ??= 0;
   let m;
-  const LW = "(?:mijn |de )?(?:werklijst(?:je)?|werktaken|takenlijst(?: van (?:het )?werk)?|lijst (?:van|voor) (?:het )?werk|werk)";
   if (/^(?:ik begin (?:nu )?(?:met werken|te werken|aan mijn werk)|ik start met werken|start (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?in|inklokken)$/.test(l)) {
     if (data.werkt) return {say: `Je bent al ingeklokt sinds ${klok(new Date(data.werkt))}.`};
     data.werkt = +nu;
@@ -270,21 +319,8 @@ function werk(z, l, data, nu) {
     if (/week/.test(l)) { p = 'deze week'; d.setDate(d.getDate() - (d.getDay() + 6) % 7); } else if (/maand/.test(l)) { p = 'deze maand'; d.setDate(1); }
     const s = gewerkt(data, +d, nu); return {say: s ? `Je werkte ${p} ${duurTekst(s)}.` : `Je hebt ${p} nog geen werkuren.`};
   }
-  // Nieuwe taak, met of zonder tijdstip en melding
-  const stil = /\s+zonder (?:een )?melding\b/i, kaal = net(z.replace(stil, '').replace(/\s+met (?:een )?melding\b/i, '')), x = moment(kaal, nu), rest = x.when ? x.rest : kaal;
-  const LWX = new RegExp(`^(?:zet|voeg|schrijf)\\s+(.+?)\\s+(?:toe\\s+)?(?:op|aan|bij)\\s+${LW}(?:\\s+toe)?$`, 'i'), VW = /\s(?:voor|op) (?:het |mijn )?werk(?=\s|$)/i;
-  let taak = null;
-  if (m = rest.match(LWX) || rest.match(/^(?:nieuwe )?(?:werktaak|taak voor (?:het )?werk)[\s:]+(.+)$/i)) taak = m[1];
-  else if (/^(?:herinner|help) (?:me|mij)\b/i.test(rest) && VW.test(rest) && !/\b(?:elke|iedere)\b/i.test(rest)) taak = net(rest.replace(VW, ' ').replace(/^(?:herinner|help) (?:me|mij)\s*/i, '')).replace(/^(?:er)?aan (?:te denken )?(?:om|dat)\s+/i, '').replace(/^(?:eraan\s+)?(?:aan|om|dat ik|dat)\s+/i, '').replace(/^te\s+/i, '');
-  if (taak !== null) {
-    taak = net(taak.replace(/\s+(?:voor|tegen|om|op)$/i, '')); if (!taak) return {say: 'Welke taak moet ik noteren?'};
-    const meld = !!x.when && !stil.test(z); data.werk.push({id: id(), tekst: groot(taak), klaar: false, ...(x.when ? {op: +x.when, meld} : {})});
-    if (!x.when) return {say: `${groot(taak)} staat bij je werk.`};
-    const kort = `${groot(taak)} staat bij je werk, ${wanneer(x.when, nu)}.`;
-    if (!meld) return {say: kort};
-    if (data.native) return {say: kort + (data.werkMeld === false ? ' Je werkmeldingen staan uit.' : ' Je krijgt een melding.')};
-    return {say: kort + ' Tik op de knop voor een melding via je agenda.', ics: ics('Werk: ' + groot(taak), x.when), label: 'Melding via agenda'};
-  }
+  const t0 = nieuweTaak(z, data, nu); if (t0) return t0;
+  const x = moment(z, nu), rest = x.rest;
   if (x.when && (m = rest.match(/^(?:verzet|verplaats|verschuif)\s+(?:mijn |de |het )?(.+?)(?:\s+(?:naar|tot))?$/i))) {
     const t = data.werk.find(t => !t.klaar && t.tekst.toLowerCase().includes(m[1].toLowerCase()));
     if (!t) return {say: `Ik vind ${m[1]} niet bij je werk.`};
@@ -392,6 +428,13 @@ function verwerk(ruw, data, nu = new Date()) {
   if (data.naam) { const n = data.naam.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); z = net(z.replace(new RegExp(`^(?:(?:hey|hé|hallo|dag|ok(?:é|ay)?)\\s+)?${n}(?=[\\s,!]|$)`, 'i'), '')) || 'hallo'; }
   z = net(z.replace(/^(?:(?:kun|kan|wil) (?:je|jij)|alsjeblieft)\s+/i, '').replace(/\s+(?:alsjeblieft|alstublieft|aub)$/i, ''));
   const l = z.toLowerCase(); let m;
+
+  // Vroeg Maatje net welke taak? Dan is dit het antwoord. "Werktaak ..." is altijd een taak, wat er ook volgt.
+  data.werk ??= [];
+  const vroeg = data.wachtOp && +nu - data.wachtOp < 12e4; data.wachtOp = 0;
+  if (vroeg && /^(?:laat maar|stop|annuleer|niets|niks|nee)$/.test(l)) return {say: 'Goed, ik noteer niets.'};
+  if (vroeg && !/^(?:wat|hoe|welke|wanneer)\s|\btimer\b/.test(l)) return nieuweTaak(z, data, nu, true);
+  if (TAAK.test(z)) return nieuweTaak(z, data, nu);
 
   for (const e of data.eigen) if (l === net(e.zin.toLowerCase()))
     return e.soort === 'opdracht' ? {say: `Ik start ${e.doe}.`, url: opdracht(e.doe), label: `Start ${e.doe}`} : e.soort === 'link' ? {say: 'Ik open het.', url: e.doe, label: 'Openen'} : {say: e.doe};
