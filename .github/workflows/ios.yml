@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency: {group: "ios-${{ github.ref }}", cancel-in-progress: true}
 jobs:
-  test:
+  app:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -27,14 +27,9 @@ jobs:
           for m in light dark; do xcrun simctl ui $SIM appearance $m; for t in 0 1 2; do
             xcrun simctl launch --terminate-running-process $SIM io.github.francois13313.maatje -demo -tab $t; sleep 5
             xcrun simctl io $SIM screenshot shots/$m-$t.png; done; done
+          for p in shots/*.png; do sips -s format jpeg -s formatOptions 60 --resampleWidth 390 $p --out /tmp/k.jpg >/dev/null; echo "BEELD $(basename $p .png) $(base64 -i /tmp/k.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
         with: {name: schermen, path: ios/shots}
-  bouw:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen && cd ios && xcodegen
       - name: Bouw voor iPhone
         run: |
           cd ios; set -o pipefail
