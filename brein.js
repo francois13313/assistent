@@ -286,7 +286,15 @@ function verwerk(ruw, data, nu = new Date()) {
     const x = moment(z, nu);
     const titel = net(x.rest.replace(/^(?:zet|plan|maak|voeg)\s+/i, '').replace(/\b(?:toe\s+)?(?:in|aan)\s+(?:mijn|de)\s+(?:agenda|kalender)(?:\s+toe)?\b/i, '').replace(/^(?:een\s+)?(?:nieuwe\s+)?afspraak\b\s*(?:voor\s+|met\s+(?=$))?/i, '').replace(/\s+toe$/i, '')) || 'Afspraak';
     if (!x.when) return {say: 'Wanneer? Zeg bijvoorbeeld "zet tandarts morgen om 15 uur in mijn agenda".'};
+    if (data.native) return {say: `${groot(titel)} staat in je agenda, ${wanneer(x.when, nu)}.`, afspraak: {titel: groot(titel), op: +x.when}};
     return {say: `${groot(titel)}, ${wanneer(x.when, nu)}. Tik op de knop om het in je agenda te zetten.`, ics: ics(groot(titel), x.when), label: 'Zet in agenda'};
+  }
+  if (data.native && /\b(agenda|afspraken)\b/.test(l) && !/^open\b/.test(l)) {
+    const van = new Date(nu), tot = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 1); let naam = 'vandaag';
+    const over = /overmorgen/.test(l) ? 2 : /morgen/.test(l) ? 1 : 0;
+    if (over) { naam = over === 2 ? 'overmorgen' : 'morgen'; van.setDate(van.getDate() + over); van.setHours(0, 0, 0, 0); tot.setDate(tot.getDate() + over); }
+    else if (/week/.test(l)) { naam = 'de komende zeven dagen'; tot.setDate(tot.getDate() + 6); }
+    return {say: 'Ik kijk in je agenda.', agenda: {van: +van, tot: +tot, naam}};
   }
   if (/\b(agenda|afspraken)\b/.test(l) && !/^open\b/.test(l)) return data.koppel ? {say: 'Ik vraag je agenda op.', url: opdracht('Assistent agenda'), label: 'Lees mijn agenda voor'} : {say: 'Je agenda kan ik openen. Voorlezen lukt zodra je de koppeling met Opdrachten hebt gemaakt, zie Instellingen.', url: APPS.agenda, label: 'Open agenda'};
 
@@ -323,8 +331,8 @@ function verwerk(ruw, data, nu = new Date()) {
   if (/\b(notities|nota's)\b/.test(l) && !/^open\b/.test(l)) return {say: data.notities.length ? 'Je laatste notities: ' + data.notities.slice(0, 3).map(n => n.tekst).join('. ') + '.' : 'Je hebt nog geen notities.'};
 
   // Bellen en berichten
-  const nr = w => { const c = data.contacten.find(c => c.naam.toLowerCase() === w.toLowerCase()); return c ? c.nummer : /^[+\d][\d\s/.-]+$/.test(w) ? w : null; };
-  const geen = w => ({say: `Ik ken geen nummer van ${w}. Voeg het toe bij Instellingen.`});
+  const nr = w => { const c = [...data.contacten, ...(data.adresboek || [])].find(c => c.naam.toLowerCase() === w.toLowerCase()); return c ? c.nummer : /^[+\d][\d\s/.-]+$/.test(w) ? w : null; };
+  const geen = w => data.native ? {say: `Ik vind geen nummer van ${w} in je contacten.`} : ({say: `Ik ken geen nummer van ${w}. Voeg het toe bij Instellingen.`});
   if (m = z.match(/^bel(?:\s+naar)?\s+(.+)$/i)) { const n = nr(m[1]); return n ? {say: `Ik bel ${m[1]}.`, url: 'tel:' + n.replace(/[^\d+]/g, ''), label: `Bel ${m[1]}`} : geen(m[1]); }
   if (m = z.match(/^(?:stuur|verstuur)\s+(?:een\s+)?(sms|bericht|berichtje|whatsapp)(?:je)?\s+(?:naar|aan)\s+(.+?)(?:\s*:\s*|\s+dat\s+|\s+met\s+|$)(.*)$/i)) {
     const n = nr(m[2]); if (!n) return geen(m[2]);

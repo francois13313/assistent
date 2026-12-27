@@ -1,0 +1,44 @@
+name: iPhone-app
+on:
+  push:
+    paths: ['ios/**', 'brein.js', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: "ios-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen
+      - name: Test in de simulator
+        run: |
+          cd ios; xcodebuild -version
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          echo "SIM=$ID" >> $GITHUB_ENV
+          set -o pipefail
+          xcodebuild test -project Maatje.xcodeproj -scheme Maatje -destination "id=$ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E 'error:|WEER|WIKI|KOERS|Test Case|TEST|brein:' || { tail -40 test.log; exit 1; }
+      - name: Schermafbeeldingen
+        run: |
+          cd ios; mkdir -p shots; xcrun simctl boot $SIM || true; xcrun simctl bootstatus $SIM
+          xcrun simctl install $SIM build/Build/Products/Debug-iphonesimulator/Maatje.app
+          for m in light dark; do xcrun simctl ui $SIM appearance $m; for t in 0 1 2; do
+            xcrun simctl launch --terminate-running-process $SIM io.github.francois13313.maatje -demo -tab $t; sleep 5
+            xcrun simctl io $SIM screenshot shots/$m-$t.png; done; done
+      - uses: actions/upload-artifact@v4
+        with: {name: schermen, path: ios/shots}
+  bouw:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen
+      - name: Bouw voor iPhone
+        run: |
+          cd ios; set -o pipefail
+          xcodebuild build -project Maatje.xcodeproj -scheme Maatje -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee bouw.log | grep -E 'error:|BUILD' || { tail -40 bouw.log; exit 1; }
+          mkdir Payload; cp -R build/Build/Products/Release-iphoneos/Maatje.app Payload/; zip -qr Maatje.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: Maatje-iPhone, path: ios/Maatje.ipa}

@@ -1,0 +1,20 @@
+import XCTest
+@testable import Maatje
+
+@MainActor final class MaatjeTests: XCTestCase {
+    private func vraag(_ z: String, _ g: Gegevens = Gegevens(), boek: [Contact] = []) async -> (Antwoord, Gegevens) { await Brein.deel.vraag(z, g, adresboek: boek) }
+    func testLijstEnTimer() async {
+        var (a, g) = await vraag("zet melk en brood op mijn lijst")
+        XCTAssertEqual(g.lijst.map(\.tekst), ["Melk", "Brood"]); XCTAssertEqual(a.say, "Melk en brood staan op je lijst.")
+        (a, g) = await vraag("zet een timer van 10 minuten", g)
+        XCTAssertEqual(g.timers.first?.duur, 600); XCTAssertEqual(g.lijst.count, 2)
+    }
+    func testHerhaling() async { let (_, g) = await vraag("herinner me elke dag om 8 uur aan mijn vitamines"); XCTAssertEqual(g.herinneringen.first?.herhaal, "dag"); XCTAssertNotNil(g.herinneringen.first?.op) }
+    func testAgendaEnContact() async {
+        let (a, _) = await vraag("zet tandarts morgen om 15 uur in mijn agenda"); XCTAssertEqual(a.afspraak?.titel, "Tandarts")
+        let (b, g) = await vraag("bel jan", boek: [Contact(naam: "Jan", nummer: "0470 11 22 33")]); XCTAssertEqual(b.url, "tel:0470112233"); XCTAssertTrue(g.contacten.isEmpty)
+    }
+    func testRekenenEnMerktekens() async { let (a, _) = await vraag("hoeveel is 12,5 keer 2"); XCTAssertEqual(a.say, "Dat is 25."); let (b, _) = await vraag("hoeveel is 5 mijl in kilometer"); XCTAssertEqual(b.say, "5 mijl is 8,04672 kilometer.") }
+    func testOudeBackup() { let g = Gegevens.lees(Data(#"{"naam":"X","lijst":[{"id":"1","tekst":"Oud","klaar":false}],"auto":null}"#.utf8)); XCTAssertEqual(g?.lijst.first?.tekst, "Oud"); XCTAssertEqual(g?.spreek, true); XCTAssertNil(Gegevens.lees(Data(#"{"lijst":5}"#.utf8))) }
+    func testWeerEchtNetwerk() async { let (a, _) = await vraag("weer in Gent"); XCTAssertNotNil(a.say); print("WEER:", a.say ?? "") ; let (b, _) = await vraag("wie is Stromae"); print("WIKI:", b.say ?? ""); let (c, _) = await vraag("hoeveel is 20 dollar in euro"); print("KOERS:", c.say ?? "") }
+}

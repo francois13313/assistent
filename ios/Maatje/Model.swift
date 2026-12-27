@@ -1,0 +1,54 @@
+import Foundation
+
+// Zelfde velden als de web-app, zodat brein.js en een back-up van de web-app hier ook werken.
+struct Item: Codable, Identifiable, Equatable { var id: String; var tekst: String; var klaar = false }
+struct Notitie: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double }
+struct Herinnering: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double?; var herhaal: String? }
+struct Wekker: Codable, Identifiable, Equatable { var id: String; var eind: Double; var duur: Double }
+struct Uitgave: Codable, Identifiable, Equatable { var id: String; var tekst: String; var bedrag: Double; var op: Double }
+struct Verjaardag: Codable, Identifiable, Equatable {
+    var id: String; var naam: String; var dag: Int; var maand: Int // maand 0 = januari
+    var volgende: Date {
+        let c = Calendar.current, nu = c.startOfDay(for: .now), jaar = c.component(.year, from: nu)
+        let d = c.date(from: DateComponents(year: jaar, month: maand + 1, day: dag)) ?? nu
+        return d < nu ? c.date(from: DateComponents(year: jaar + 1, month: maand + 1, day: dag)) ?? d : d
+    }
+}
+struct Contact: Codable, Equatable { var id: String?; var naam: String; var nummer: String }
+struct Commando: Codable, Identifiable, Equatable { var id: String; var zin: String; var soort: String; var doe: String }
+struct Plek: Codable, Equatable { var lat: Double; var lon: Double; var op: Double }
+
+struct Gegevens: Codable, Equatable {
+    var naam = "Maatje", ik = "", stad = "", muziek = "apple music", stem = ""
+    var spreek = true, koppel = false
+    var timers: [Wekker] = [], lijst: [Item] = [], notities: [Notitie] = [], herinneringen: [Herinnering] = []
+    var uitgaven: [Uitgave] = [], verjaardagen: [Verjaardag] = []
+    var stopwatch: Double = 0
+    var auto: Plek?
+    var contacten: [Contact] = [], eigen: [Commando] = []
+
+    /// Vult ontbrekende velden aan, zodat oude bestanden en back-ups blijven werken.
+    static func lees(_ data: Data) -> Gegevens? {
+        guard let nieuw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let basisData = try? JSONEncoder().encode(Gegevens()),
+              var basis = try? JSONSerialization.jsonObject(with: basisData) as? [String: Any] else { return nil }
+        for (k, v) in nieuw where !(v is NSNull) { basis[k] = v }
+        guard let samen = try? JSONSerialization.data(withJSONObject: basis) else { return nil }
+        return try? JSONDecoder().decode(Gegevens.self, from: samen)
+    }
+    var json: Data { (try? JSONEncoder().encode(self)) ?? Data() }
+}
+
+func nieuwId() -> String { UUID().uuidString }
+extension Date {
+    init(ms: Double) { self.init(timeIntervalSince1970: ms / 1000) }
+    var ms: Double { (timeIntervalSince1970 * 1000).rounded() }
+    static let nl = Locale(identifier: "nl_BE")
+    var klok: String { formatted(Date.FormatStyle(locale: Date.nl).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) }
+    var dagTekst: String {
+        let n = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now), to: Calendar.current.startOfDay(for: self)).day ?? 0
+        switch n { case 0: return "Vandaag"; case 1: return "Morgen"; case 2: return "Overmorgen"; case -1: return "Gisteren"
+        default: return formatted(Date.FormatStyle(locale: Date.nl).weekday(.abbreviated).day().month(.abbreviated)) }
+    }
+}
+extension Double { var euro: String { formatted(.currency(code: "EUR").locale(Date.nl)) } }

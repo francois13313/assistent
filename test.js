@@ -50,6 +50,10 @@ t('vertaal goede reis naar het Frans', url(/tl=fr&text=goede%20reis/)); t('apoth
 t('bel 112', url(/^tel:112$/)); t('wat is mijn wificode', zegt(/geen notitie/));
 { const d = nieuw(); verwerk('noteer dat de sleutel bij oma ligt', d, nu); assert.match(verwerk('waar ligt de sleutel', d, nu).say, /bij oma/); }
 { const b = require('./brein.js'); assert.equal(b.naar(+new Date(2026, 11, 20, 8), 'dag', +nu), +new Date(2026, 11, 27, 8)); }
+{ const d = {...nieuw(), native: true, adresboek: [{naam: 'Jan', nummer: '0470 11 22 33'}]};
+  assert.deepEqual(verwerk('zet tandarts morgen om 15 uur in mijn agenda', d, nu).afspraak, {titel: 'Tandarts', op: +new Date(2026, 11, 27, 15)});
+  assert.deepEqual(verwerk('wat staat er morgen in mijn agenda', d, nu).agenda, {van: +new Date(2026, 11, 27), tot: +new Date(2026, 11, 28), naam: 'morgen'});
+  assert.equal(verwerk('bel jan', d, nu).url, 'tel:0470112233'); }
 t('welterusten', url(/name=Slaap/)); t('blabla', zegt(/ken ik niet/));
 assert.equal(reken('2+3*4'), 14); assert.equal(reken('(2+3)*4'), 20); assert.equal(reken('1.000 plus 1'), 1001);
 global.fetch = async u => ({ok: true, json: async () => /geocoding/.test(u) ? {results:[{name:'Gent',timezone:'America/New_York',latitude:51,longitude:3.7}]} : /frankfurter/.test(u) ? {rates:{EUR:.9}} : /sunrise/.test(u) ? {daily:{sunrise:['2026-12-26T08:45'],sunset:['2026-12-26T16:41']}} : /wikipedia/.test(u) ? {query:{pages:{1:{title:'Stromae',extract:'Stromae is een zanger.'}}}} : {current:{temperature_2m:6.4,weather_code:3},daily:{weather_code:[3,61],temperature_2m_max:[8,7],temperature_2m_min:[2,1],precipitation_probability_max:[10,80]}}});
