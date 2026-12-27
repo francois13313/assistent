@@ -123,10 +123,11 @@ struct LijstView: View {
         Section("Winkel") {
             NavigationLink { ChecklistView(naam: "Openen", lijst: $w.g.openen) } label: { stand("Openen", "sunrise.fill", w.g.openen) }
             NavigationLink { ChecklistView(naam: "Sluiten", lijst: $w.g.sluiten) } label: { stand("Sluiten", "moon.fill", w.g.sluiten) }
-            NavigationLink { OverdrachtView() } label: { let n = w.g.overdracht.filter(\.nieuw).count; LabeledContent { Text(n == 0 ? "Niets nieuw" : "\(n) nieuw") } label: { Label("Overdracht", systemImage: "arrow.left.arrow.right") } }
+            NavigationLink { OverdrachtView() } label: { let n = w.g.overdracht.filter(\.nieuw).count; LabeledContent { Text(n == 0 ? "Niets nieuw" : "\(n) nieuw") } label: { rood("Overdracht", "arrow.left.arrow.right") } }
         }
     }
-    private func stand(_ n: String, _ i: String, _ l: [Punt]) -> some View { LabeledContent { Text("\(l.filter(\.klaar).count) van \(l.count)").monospacedDigit() } label: { Label(n, systemImage: i) } }
+    private func stand(_ n: String, _ i: String, _ l: [Punt]) -> some View { LabeledContent { Text("\(l.filter(\.klaar).count) van \(l.count)").monospacedDigit() } label: { rood(n, i) } }
+    private func rood(_ n: String, _ i: String) -> some View { Label { Text(n) } icon: { Image(systemName: i).foregroundStyle(Color.accent) } }
     @ViewBuilder private var taken: some View {
         let nu = Date.now, morgen = Calendar.current.startOfDay(for: nu.addingTimeInterval(86_400)).ms
         let o = w.g.werk.filter { !$0.klaar }.sorted { ($0.op ?? .infinity) < ($1.op ?? .infinity) }
