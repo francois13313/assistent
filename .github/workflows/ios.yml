@@ -14,11 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node test.js && node live.js
+  # Twee soorten Macs, want GitHub heeft er soms geen vrij
   app:
-    runs-on: macos-26
+    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-15]}}
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - run: brew install xcodegen && cd ios && xcodegen
       - name: Test in de simulator
         run: |
@@ -36,11 +39,11 @@ jobs:
             xcrun simctl io $SIM screenshot shots/$m-$t.png; done; done
           for p in shots/*.png; do sips -s format jpeg -s formatOptions 60 --resampleWidth 390 $p --out /tmp/k.jpg >/dev/null; echo "BEELD $(basename $p .png) $(base64 -i /tmp/k.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
-        with: {name: schermen, path: ios/shots}
+        with: {name: "schermen-${{ matrix.mac }}", path: ios/shots}
       - name: Bouw voor iPhone
         run: |
           cd ios; set -o pipefail
           xcodebuild build -project Maatje.xcodeproj -scheme Maatje -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee bouw.log | grep -E 'error:|BUILD' || { tail -40 bouw.log; exit 1; }
           mkdir Payload; cp -R build/Build/Products/Release-iphoneos/Maatje.app Payload/; zip -qr Maatje.ipa Payload
       - uses: actions/upload-artifact@v4
-        with: {name: Maatje-iPhone, path: ios/Maatje.ipa}
+        with: {name: "Maatje-iPhone-${{ matrix.mac }}", path: ios/Maatje.ipa}
