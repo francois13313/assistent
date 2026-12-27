@@ -61,7 +61,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:8px
  <h2>Starten met Siri</h2><p id="s-proef">Dit werkt pas als de app op je eigen webadres staat. Open deze uitleg daar opnieuw.</p>
  <div id="s-uitleg"><p>Zeg "Hé Siri, <b id="s-naam"></b>" en spreek dan je commando in. Je maakt dit één keer in de app Opdrachten:</p>
  <ol><li>Tik op <b>+</b> voor een nieuwe opdracht.</li><li>Voeg <b>Dicteer tekst</b> toe en kies Nederlands als taal.</li><li>Voeg <b>URL-codering</b> toe (in het Engels: URL Encode), met de gedicteerde tekst als invoer.</li><li>Voeg <b>Tekst</b> toe. Plak daarin het adres hieronder en zet er direct achter, zonder spatie of nieuwe regel, de variabele <b>URL-gecodeerde tekst</b>.</li><li>Voeg <b>Open URL's</b> toe en kies als invoer alleen de variabele <b>Tekst</b>.</li><li>Noem de opdracht exact <b class="s-naam2"></b>.</li></ol>
- <label>Adres om te plakken<input id="s-adres" readonly></label><p><button class="vol" id="s-kopie">Kopieer adres</button></p><p><a class="doe" id="s-test">Test de link</a></p>
+ <label>Adres om te plakken<input id="s-adres" readonly></label><p><button class="vol" id="s-kopie">Kopieer adres</button></p><p><a class="doe" id="s-test">Test de link</a></p><p id="s-log"></p>
  <p>Siri opent de app in Safari. Gebruik hem dus ook zelf in Safari: een versie op je beginscherm bewaart haar eigen, aparte lijsten.</p></div>
  <h2>Koppeling met Opdrachten</h2><p>Hiermee maakt je assistent echte iPhone-timers en herinneringen, die ook afgaan als dit scherm dicht is, en leest hij je agenda voor. Maak deze drie in de app Opdrachten, met exact deze namen:</p>
  <ol><li><b>Assistent timer</b>: voeg "Start timer" toe en kies Opdrachtinvoer als aantal minuten.</li><li><b>Assistent herinnering</b>: voeg "Voeg nieuwe herinnering toe" toe met Opdrachtinvoer als tekst.</li><li><b>Assistent agenda</b>: voeg "Zoek agenda-activiteiten" toe voor vandaag en daarna "Spreek tekst uit".</li></ol>
@@ -174,7 +174,10 @@ $('chips').replaceChildren(...['Mijn dag','Zet een timer van 10 minuten','Kloksc
 
 toon('praat');stemmen();vul();status();zeg('Hallo. Zeg bijvoorbeeld: herinner me om 18 uur aan de was.','hij');
 // Vanuit Siri of Opdrachten: open deze pagina met #q=je zin. Apps openen dan pas na een tik.
-function vanSiri(){const q=location.hash.match(/^#q=(.*)/);if(!q)return;history.replaceState(null,'',location.pathname+location.search);let z=q[1].replace(/\+/g,' ');try{z=decodeURIComponent(z)}catch{}
+function siriLog(){let x;try{x=JSON.parse(localStorage.getItem(SL+'-siri'))}catch{}$('s-log').textContent=x?`Laatst via Siri ontvangen: ${x.z?'"'+x.z+'"':'een lege zin'}, ${new Date(x.op).toLocaleString('nl-BE',{dateStyle:'short',timeStyle:'short'})}.`:'Er is in deze browser nog niets via Siri ontvangen.'}
+siriLog();
+function vanSiri(){const q=location.hash.match(/^#q=(.*)/i)||location.search.match(/[?&]q=([^&]*)/i);if(!q)return;history.replaceState(null,'',location.pathname);let z=q[1].replace(/\+/g,' ');try{z=decodeURIComponent(z)}catch{}
+ try{localStorage.setItem(SL+'-siri',JSON.stringify({z:z.trim(),op:Date.now()}))}catch{}siriLog();
  toon('praat');if(z.trim())doe(z,false);else status('Ik hoorde niets. Tik en probeer opnieuw')}
 addEventListener('hashchange',vanSiri);vanSiri();
 }</script></body></html>
