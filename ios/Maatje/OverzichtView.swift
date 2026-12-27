@@ -182,7 +182,7 @@ struct LijstView: View {
         let t = nieuw.trimmingCharacters(in: .whitespaces), c = Calendar.current; w.onthoud()
         switch soort {
         case .lijst: w.g.lijst.append(Item(id: nieuwId(), tekst: t))
-        case .werk: w.g.werk.append(Item(id: nieuwId(), tekst: t, op: metTijd ? dag.ms : nil, meld: metTijd ? melding : nil))
+        case .werk: if metTijd { w.g.werk.append(Item(id: nieuwId(), tekst: t, op: dag.ms, meld: melding)) } else { Task { klokZin = await w.vraag("werktaak " + t).tekst } }
         case .notities: w.g.notities.insert(Notitie(id: nieuwId(), tekst: t, op: Date.now.ms), at: 0)
         case .herinneringen: w.g.herinneringen.append(Herinnering(id: nieuwId(), tekst: t, op: metTijd ? dag.ms : nil))
         case .verjaardagen: w.g.verjaardagen.append(Verjaardag(id: nieuwId(), naam: t, dag: c.component(.day, from: dag), maand: c.component(.month, from: dag) - 1))

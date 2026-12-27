@@ -6,13 +6,15 @@ struct PraatView: View {
     @StateObject private var stem = Stem()
     @State private var zin = ""
     @State private var hulp = false
+    /// Alles wat je nu zegt of typt wordt een werktaak.
+    @State private var werkstand = false
     @State private var melding: String?
     @FocusState private var typt: Bool
     @Environment(\.openURL) private var open
     private let snel = [("Mijn dag", "sun.max.fill", "Mijn dag"), ("Timer 10 min", "timer", "Zet een timer van 10 minuten"), ("Zaklamp", "flashlight.on.fill", "Zet de zaklamp aan"), ("Agenda", "calendar", "Wat staat er vandaag in mijn agenda")]
 
     private var status: String {
-        if oor.luistert { return oor.tekst.isEmpty ? "Ik luister" : oor.tekst }
+        if oor.luistert { return oor.tekst.isEmpty ? (werkstand ? "Welke werktaak?" : "Ik luister") : oor.tekst }
         if w.bezig { return "Even kijken" }
         return melding ?? "Tik en praat met \(w.g.naam)"
     }
@@ -20,7 +22,7 @@ struct PraatView: View {
         NavigationStack {
             VStack(spacing: 14) {
                 if !typt {
-                    Button(action: luister) { Gezicht(luistert: oor.luistert, spreekt: stem.spreekt) }
+                    Button { if !oor.luistert { werkstand = false }; luister() } label: { Gezicht(luistert: oor.luistert, spreekt: stem.spreekt) }
                         .buttonStyle(.plain).frame(maxWidth: 230, maxHeight: 230).accessibilityLabel(oor.luistert ? "Stop met luisteren" : "Praat met \(w.g.naam)")
                         .sensoryFeedback(.impact, trigger: oor.luistert)
                 }
@@ -28,6 +30,7 @@ struct PraatView: View {
                 Lopend()
                 antwoorden
                 if !typt {
+                    Button { if !oor.luistert { werkstand = true }; luister() } label: { Label(oor.luistert && werkstand ? "Klaar" : "Werktaak inspreken", systemImage: "briefcase.fill").frame(maxWidth: .infinity) }.buttonStyle(Vol())
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                         ForEach(snel, id: \.0) { n, icoon, z in
                             Button { doe(z) } label: {
@@ -37,7 +40,7 @@ struct PraatView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    TextField("Of typ je commando", text: $zin).focused($typt).submitLabel(.send).onSubmit(stuur).padding(.horizontal, 18).frame(height: 48).background(Color.vlak, in: .capsule)
+                    TextField(werkstand ? "Klant bellen om 15 uur" : "Of typ je commando", text: $zin).focused($typt).submitLabel(.send).onSubmit(stuur).padding(.horizontal, 18).frame(height: 48).background(Color.vlak, in: .capsule)
                     if !zin.isEmpty { Button(action: stuur) { Image(systemName: "arrow.up").font(.headline).foregroundStyle(Color.opKop).frame(width: 48, height: 48).background(Color.kop, in: .circle) }.accessibilityLabel("Verstuur") }
                 }
             }
@@ -60,11 +63,12 @@ struct PraatView: View {
             }
         }.scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
     }
-    private func stuur() { let z = zin; zin = ""; typt = false; doe(z) }
+    private func stuur() { let z = zin; zin = ""; typt = false; verwerk(z) }
+    private func verwerk(_ z: String) { let w = werkstand; werkstand = false; doe(w ? "Werktaak " + z : z) }
     private func luister() {
         if oor.luistert { oor.stop(); return }
         stem.stil(); melding = nil
-        Task { if let f = await oor.start({ t in if t.isEmpty { melding = "Ik hoorde niets. Probeer het nog eens" } else { doe(t) } }) { melding = f } }
+        Task { if let f = await oor.start({ t in if t.isEmpty { melding = "Ik hoorde niets. Probeer het nog eens" } else { verwerk(t) } }) { melding = f } }
     }
     private func doe(_ z: String) {
         guard !z.trimmingCharacters(in: .whitespaces).isEmpty else { return }
@@ -121,7 +125,7 @@ struct HulpView: View {
     private let alles: [(String, String, [String])] = [
         ("Elke dag", "sun.max", ["Goedemorgen", "Zet een timer van 10 minuten", "Start de stopwatch", "Klokscherm"]),
         ("Onthouden", "brain", ["Herinner me om 18 uur aan de was", "Herinner me elke dag om 8 uur aan mijn vitamines", "Zet melk en brood op mijn lijst", "Noteer dat de sleutel bij oma ligt", "Waar ligt de sleutel", "Mama is jarig op 3 mei", "Ik heb 12 euro uitgegeven aan lunch", "Maak ongedaan"]),
-        ("Werk", "briefcase", ["Zet rapport afmaken op mijn werklijst", "Wat staat er op mijn werklijst", "Vink rapport afmaken af", "Wat staat er op mijn openingslijst", "Zet kassa tellen op mijn sluitlijst", "Noteer voor morgen: levering controleren", "Ik begin met werken", "Ik stop met werken", "Hoeveel heb ik deze week gewerkt"]),
+        ("Werk", "briefcase", ["Werktaak klant bellen morgen om 10 uur", "Voor het werk dozen bestellen", "Zet op mijn werklijst dat ik de rekken moet vullen", "Zet rapport afmaken op mijn werklijst", "Wat staat er op mijn werklijst", "Vink rapport afmaken af", "Wat staat er op mijn openingslijst", "Zet kassa tellen op mijn sluitlijst", "Noteer voor morgen: levering controleren", "Ik begin met werken", "Ik stop met werken", "Hoeveel heb ik deze week gewerkt"]),
         ("Agenda en berichten", "calendar", ["Wat staat er morgen in mijn agenda", "Zet tandarts morgen om 15 uur in mijn agenda", "Bel mama", "Stuur een bericht naar mama: ik ben onderweg", "Schrijf een mail over het feest"]),
         ("Apps en onderweg", "iphone", ["Open WhatsApp", "Speel Stromae", "Navigeer naar Brussel", "Apotheek in de buurt", "Onthoud waar ik sta", "Waar staat mijn auto"]),
         ("iPhone bedienen", "slider.horizontal.3", ["Zet de zaklamp aan", "Zet het volume op 50 procent", "Zet het scherm feller", "Pauzeer de muziek", "Volgend nummer", "Welk nummer is dit", "Hoeveel batterij heb ik nog", "Hoeveel opslag is er vrij", "Typ ik ben er over 10 minuten", "Zet wifi uit"]),

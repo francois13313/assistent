@@ -18,6 +18,16 @@ struct VraagMaatje: AppIntent, ForegroundContinuableIntent {
     }
 }
 
+/// Vraagt alleen naar de taak, zodat je niets speciaals hoeft te zeggen.
+struct NieuweWerktaak: AppIntent {
+    static var title: LocalizedStringResource = "Nieuwe werktaak"
+    static var description = IntentDescription("Zet een taak op je werklijst, met tijdstip als je dat erbij zegt.")
+    @Parameter(title: "Taak", requestValueDialog: "Wat moet je doen?") var taak: String
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        .result(dialog: IntentDialog(stringLiteral: await Winkel.deel.vraag("werktaak " + taak).tekst))
+    }
+}
+
 struct MijnDag: AppIntent {
     static var title: LocalizedStringResource = "Mijn dag"
     static var description = IntentDescription("Het weer, je herinneringen, verjaardagen en boodschappen.")
@@ -29,6 +39,7 @@ struct MijnDag: AppIntent {
 struct Snelkoppelingen: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: VraagMaatje(), phrases: ["Vraag \(.applicationName)", "Vraag het aan \(.applicationName)", "Hallo \(.applicationName)", "\(.applicationName)"], shortTitle: "Vraag Maatje", systemImageName: "face.smiling")
+        AppShortcut(intent: NieuweWerktaak(), phrases: ["Nieuwe werktaak in \(.applicationName)", "Werktaak voor \(.applicationName)", "Zet iets op mijn werklijst in \(.applicationName)", "Nieuwe herinnering voor werk in \(.applicationName)"], shortTitle: "Nieuwe werktaak", systemImageName: "briefcase.fill")
         AppShortcut(intent: MijnDag(), phrases: ["Mijn dag met \(.applicationName)", "Overzicht van \(.applicationName)"], shortTitle: "Mijn dag", systemImageName: "sun.max")
     }
 }

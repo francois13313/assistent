@@ -32,6 +32,8 @@ struct Gegevens: Codable, Equatable {
     var spreek = true, koppel = false
     var timers: [Wekker] = [], lijst: [Item] = [], notities: [Notitie] = [], herinneringen: [Herinnering] = []
     var werk: [Item] = [], uren: [Uren] = [], werkt: Double = 0, werkMeld = true
+    /// Wanneer Maatje vroeg welke werktaak je bedoelt; het volgende antwoord is dan de taak.
+    var wachtOp: Double = 0
     var openen = ["Lichten en muziek aan", "Kassa opstarten", "Winkel nakijken"].enumerated().map { Punt(id: "o\($0)", tekst: $1) }
     var sluiten = ["Kassa afsluiten", "Lichten en muziek uit", "Alarm aan en deur op slot"].enumerated().map { Punt(id: "s\($0)", tekst: $1) }
     var overdracht: [Overdracht] = []

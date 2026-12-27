@@ -92,7 +92,7 @@ extension Gegevens {
         if na.uitgaven != voor.uitgaven { r.uitgaven = na.uitgaven }; if na.verjaardagen != voor.verjaardagen { r.verjaardagen = na.verjaardagen }
         if na.werk != voor.werk { r.werk = na.werk }; if na.uren != voor.uren { r.uren = na.uren }; if na.werkt != voor.werkt { r.werkt = na.werkt }
         if na.openen != voor.openen { r.openen = na.openen }; if na.sluiten != voor.sluiten { r.sluiten = na.sluiten }; if na.overdracht != voor.overdracht { r.overdracht = na.overdracht }
-        r.stopwatch = na.stopwatch; return r
+        r.wachtOp = na.wachtOp; r.stopwatch = na.stopwatch; return r
     }
     static var demo: Gegevens {
         var d = Gegevens(); let nu = Date.now.ms, uur = 3_600_000.0
