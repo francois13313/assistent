@@ -109,9 +109,9 @@ enum Seinen {
     }
 
     @available(iOS 26.0, *) private static func alarm(_ x: Sein) async throws {
-        let knop = AlarmButton(text: "Stop", textColor: .black, systemImageName: "stop.fill")
+        let knop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
         let beeld = AlarmPresentation(alert: .init(title: LocalizedStringResource(stringLiteral: x.tekst), stopButton: knop))
-        let info = AlarmAttributes<MaatjeAlarm>(presentation: beeld, metadata: MaatjeAlarm(), tintColor: Color.geel)
+        let info = AlarmAttributes<MaatjeAlarm>(presentation: beeld, metadata: MaatjeAlarm(), tintColor: Color.rood)
         let wanneer: Alarm.Schedule
         if let h = x.herhaal {
             let c = Calendar.current.dateComponents([.hour, .minute, .weekday], from: x.op)

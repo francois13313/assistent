@@ -14,6 +14,7 @@ import XCTest
         let (a, _) = await vraag("zet tandarts morgen om 15 uur in mijn agenda"); XCTAssertEqual(a.afspraak?.titel, "Tandarts")
         let (b, g) = await vraag("bel jan", boek: [Contact(naam: "Jan", nummer: "0470 11 22 33")]); XCTAssertEqual(b.url, "tel:0470112233"); XCTAssertTrue(g.contacten.isEmpty)
     }
+    func testWerk() async { var (_, g) = await vraag("zet rapport afmaken op mijn werklijst"); XCTAssertEqual(g.werk.first?.tekst, "Rapport afmaken"); (_, g) = await vraag("ik begin met werken", g); XCTAssertGreaterThan(g.werkt, 0); g.klok(); XCTAssertEqual(g.uren.count, 1); XCTAssertEqual(g.werkt, 0) }
     func testBediening() async { let (a, _) = await vraag("zet het volume op 50 procent"); XCTAssertEqual(a.apparaat?.getal, 0.5) }
     func testRekenenEnMerktekens() async { let (a, _) = await vraag("hoeveel is 12,5 keer 2"); XCTAssertEqual(a.say, "Dat is 25."); let (b, _) = await vraag("hoeveel is 5 mijl in kilometer"); XCTAssertEqual(b.say, "5 mijl is 8,04672 kilometer.") }
     func testOudeBackup() { let g = Gegevens.lees(Data(#"{"naam":"X","lijst":[{"id":"1","tekst":"Oud","klaar":false}],"auto":null}"#.utf8)); XCTAssertEqual(g?.lijst.first?.tekst, "Oud"); XCTAssertEqual(g?.spreek, true); XCTAssertNil(Gegevens.lees(Data(#"{"lijst":5}"#.utf8))) }

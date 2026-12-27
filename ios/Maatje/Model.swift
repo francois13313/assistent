@@ -2,6 +2,7 @@ import Foundation
 
 // Zelfde velden als de web-app, zodat brein.js en een back-up van de web-app hier ook werken.
 struct Item: Codable, Identifiable, Equatable { var id: String; var tekst: String; var klaar = false }
+struct Uren: Codable, Identifiable, Equatable { var id: String; var van: Double; var tot: Double }
 struct Notitie: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double }
 struct Herinnering: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double?; var herhaal: String? }
 struct Wekker: Codable, Identifiable, Equatable { var id: String; var eind: Double; var duur: Double }
@@ -22,6 +23,7 @@ struct Gegevens: Codable, Equatable {
     var naam = "Maatje", ik = "", stad = "", muziek = "apple music", stem = ""
     var spreek = true, koppel = false
     var timers: [Wekker] = [], lijst: [Item] = [], notities: [Notitie] = [], herinneringen: [Herinnering] = []
+    var werk: [Item] = [], uren: [Uren] = [], werkt: Double = 0
     var uitgaven: [Uitgave] = [], verjaardagen: [Verjaardag] = []
     var stopwatch: Double = 0
     var auto: Plek?
@@ -35,6 +37,13 @@ struct Gegevens: Codable, Equatable {
         for (k, v) in nieuw where !(v is NSNull) { basis[k] = v }
         guard let samen = try? JSONSerialization.data(withJSONObject: basis) else { return nil }
         return try? JSONDecoder().decode(Gegevens.self, from: samen)
+    }
+    /// Gewerkte seconden sinds een moment, met de lopende werktijd erbij.
+    func gewerkt(sinds: Date) -> Double {
+        (uren.map { ($0.van, $0.tot) } + (werkt > 0 ? [(werkt, Date.now.ms)] : [])).reduce(0) { $0 + max(0, $1.1 - max($1.0, sinds.ms)) } / 1000
+    }
+    mutating func klok() {
+        if werkt > 0 { uren.insert(Uren(id: nieuwId(), van: werkt, tot: Date.now.ms), at: 0); werkt = 0 } else { werkt = Date.now.ms }
     }
     var json: Data { (try? JSONEncoder().encode(self)) ?? Data() }
 }
@@ -51,4 +60,6 @@ extension Date {
         default: return formatted(Date.FormatStyle(locale: Date.nl).weekday(.abbreviated).day().month(.abbreviated)) }
     }
 }
-extension Double { var euro: String { formatted(.currency(code: "EUR").locale(Date.nl)) } }
+extension Double {
+    var uurTekst: String { let m = Int(self / 60); return m < 60 ? "\(m) min" : "\(m / 60) u " + String(format: "%02d", m % 60) }
+    var euro: String { formatted(.currency(code: "EUR").locale(Date.nl)) } }

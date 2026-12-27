@@ -11,6 +11,7 @@ struct InstellingenView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Jij en je assistent") {
                     LabeledContent("Naam assistent") { TextField("Maatje", text: $w.g.naam).multilineTextAlignment(.trailing) }
                     LabeledContent("Jouw naam") { TextField("Voornaam", text: $w.g.ik).multilineTextAlignment(.trailing).textContentType(.givenName) }
@@ -36,6 +37,7 @@ struct InstellingenView: View {
                     Button("Zet back-up terug") { if let n = Gegevens.lees(Data(backup.utf8)) { w.g = n; w.ververs(); backup = ""; melding = "Je back-up is teruggezet." } else { melding = "Dit is geen geldige back-up. Er is niets veranderd." } }.disabled(backup.isEmpty)
                     if !melding.isEmpty { Text(melding) }
                 } header: { Text("Back-up") } footer: { Text("Een back-up van de web-app werkt hier ook. Alles blijft op je iPhone.") }
+                }.listRowBackground(Color.vlak)
             }
             .scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle("Instellingen").toolbarBackground(.hidden, for: .navigationBar)
         }
@@ -48,6 +50,7 @@ struct SchakelView: View {
     private let namen = ["Wifi", "Bluetooth", "Niet storen", "Vliegtuigmodus", "Energiebesparing", "Mobiele data", "Donkere modus", "Lampen"]
     var body: some View {
         List {
+            Group {
             Section {
                 Text("1. Tik op Maak nieuwe opdracht.\n2. Zoek de taak, bijvoorbeeld Stel wifi in, en kies Uit.\n3. Geef de opdracht exact de naam hieronder, bijvoorbeeld Wifi uit.\n4. Zeg tegen Maatje: zet wifi uit.")
                 Button("Maak nieuwe opdracht") { if let u = URL(string: "shortcuts://create-shortcut") { open(u) } }.font(.headline)
@@ -58,6 +61,7 @@ struct SchakelView: View {
                 }
             }
             Section("Alles met je stem") { Text("In andere apps tikken en typen kan met Stembediening van Apple: iPhone-instellingen, Toegankelijkheid, Stembediening. Maatje zelf mag dat niet.") }
+            }.listRowBackground(Color.vlak)
         }.scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle("Schakelaars").navigationBarTitleDisplayMode(.inline)
     }
 }

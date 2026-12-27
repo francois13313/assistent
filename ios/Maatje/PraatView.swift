@@ -109,7 +109,7 @@ struct KlokView: View {
                 Lopend()
             }.padding().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color.inkt.ignoresSafeArea()).foregroundStyle(Color.geel).contentShape(Rectangle()).onTapGesture { w.klok = false }
+        .background(Color.inkt.ignoresSafeArea()).foregroundStyle(.white).contentShape(Rectangle()).onTapGesture { w.klok = false }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }.onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .accessibilityAction(named: "Sluiten") { w.klok = false }.statusBarHidden()
     }
@@ -121,6 +121,7 @@ struct HulpView: View {
     private let alles: [(String, String, [String])] = [
         ("Elke dag", "sun.max", ["Goedemorgen", "Zet een timer van 10 minuten", "Start de stopwatch", "Klokscherm"]),
         ("Onthouden", "brain", ["Herinner me om 18 uur aan de was", "Herinner me elke dag om 8 uur aan mijn vitamines", "Zet melk en brood op mijn lijst", "Noteer dat de sleutel bij oma ligt", "Waar ligt de sleutel", "Mama is jarig op 3 mei", "Ik heb 12 euro uitgegeven aan lunch", "Maak ongedaan"]),
+        ("Werk", "briefcase", ["Zet rapport afmaken op mijn werklijst", "Wat staat er op mijn werklijst", "Vink rapport afmaken af", "Ik begin met werken", "Ik stop met werken", "Hoeveel heb ik deze week gewerkt"]),
         ("Agenda en berichten", "calendar", ["Wat staat er morgen in mijn agenda", "Zet tandarts morgen om 15 uur in mijn agenda", "Bel mama", "Stuur een bericht naar mama: ik ben onderweg", "Schrijf een mail over het feest"]),
         ("Apps en onderweg", "iphone", ["Open WhatsApp", "Speel Stromae", "Navigeer naar Brussel", "Apotheek in de buurt", "Onthoud waar ik sta", "Waar staat mijn auto"]),
         ("iPhone bedienen", "slider.horizontal.3", ["Zet de zaklamp aan", "Zet het volume op 50 procent", "Zet het scherm feller", "Pauzeer de muziek", "Volgend nummer", "Welk nummer is dit", "Hoeveel batterij heb ik nog", "Hoeveel opslag is er vrij", "Typ ik ben er over 10 minuten", "Zet wifi uit"]),

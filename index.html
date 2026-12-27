@@ -2,19 +2,19 @@
 <html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mijn assistent</title>
-<meta name="claude:search" content="Een persoonlijke spraakassistent in het Nederlands met vaste commando's, zoals een eigen Siri. Je praat of typt om timers, herinneringen, boodschappen en notities te beheren, te rekenen, dingen op te zoeken en apps te openen. Geel scherm met een groot zwart gezichtje als microfoonknop.">
-<meta name="apple-mobile-web-app-title" content="Assistent"><meta name="theme-color" content="#ffc62e">
+<meta name="claude:search" content="Een persoonlijke spraakassistent in het Nederlands met vaste commando's, zoals een eigen Siri. Je praat of typt om timers, herinneringen, boodschappen, werktaken en notities te beheren, te rekenen, dingen op te zoeken en apps te openen. Wit scherm met een groot rood gezichtje als microfoonknop.">
+<meta name="apple-mobile-web-app-title" content="Assistent"><meta name="theme-color" content="#cf1020">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffc62e,#241a02);--ink:light-dark(#1f1702,#ffe9ae);--vel:light-dark(#fff6dc,#382a08);--kop:light-dark(#1f1702,#ffc62e);--oog:light-dark(#fff,#241a02);--rood:light-dark(#c42d12,#ff8a6b)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#fff);--vel:light-dark(#f2f0f0,#211e1e);--kop:light-dark(#cf1020,#d8182a);--oog:#fff;--op:#fff;--rood:#cf1020}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,-apple-system,system-ui,sans-serif;overflow:hidden}
 #app{height:100%;max-width:680px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) max(16px,env(safe-area-inset-right,0)) env(safe-area-inset-bottom,0) max(16px,env(safe-area-inset-left,0))}
 button,input,select{font:inherit;color:inherit}button{min-height:44px;border:0;background:none;cursor:pointer;padding:0 14px;border-radius:22px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-nav{display:flex;gap:2px;padding:8px 0;margin-inline:-8px}nav button{flex:auto;font-weight:600;font-size:15px;padding:0 8px}nav [aria-selected=true]{background:var(--kop);color:var(--bg)}
+nav{display:flex;gap:2px;padding:8px 0;margin-inline:-8px}nav button{flex:auto;font-weight:600;font-size:15px;padding:0 8px}nav [aria-selected=true]{background:var(--ink);color:var(--bg)}
 section{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
 #praat{display:flex;flex-direction:column;overflow:hidden;padding:0}
 #kop{width:min(56vw,30vh,250px);aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:var(--kop);margin:8px auto 4px;flex:none;position:relative;transition:transform .2s}
@@ -28,17 +28,17 @@ section{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
 #chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0}
 #chat>:first-child{margin-top:auto}.ik{align-self:flex-end;font-weight:600;padding:4px 2px;max-width:85%;text-align:right}
 .hij{align-self:flex-start;background:var(--vel);border-radius:4px 20px 20px 20px;padding:12px 16px;max-width:92%;overflow-wrap:anywhere}
-.doe{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 18px;border-radius:22px;background:var(--kop);color:var(--bg);font-weight:600;text-decoration:none}
+.doe{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 18px;border-radius:22px;background:var(--kop);color:var(--op);font-weight:600;text-decoration:none}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none;flex:none}#chips button{flex:none;border:2px solid var(--ink);font-size:15px;font-weight:600}
 form{display:flex;gap:8px;padding:6px 0 12px;flex:none}input,select{flex:1;width:100%;height:48px;border:0;border-radius:24px;padding:0 18px;background:var(--vel);font-size:17px}
-input::placeholder{color:inherit;opacity:.65}.vol{background:var(--kop);color:var(--bg);font-weight:600;min-height:48px;padding:0 20px}
+input::placeholder{color:inherit;opacity:.65}.vol{background:var(--kop);color:var(--op);font-weight:600;min-height:48px;padding:0 20px}
 h1{font-size:34px;line-height:1.05;font-weight:800;margin:14px 0 12px}h2{font-size:21px;line-height:1.2;font-weight:800;margin:28px 0 8px}p{margin:0 0 12px}
 ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:8px;border-top:2px solid color-mix(in srgb,var(--ink) 22%,transparent);min-height:52px;overflow-wrap:anywhere}li>span{flex:1;padding:8px 0}li small{display:block;font-size:14px}
 .vink{width:44px;padding:0;flex:none}.vink::before{content:"";display:block;width:24px;height:24px;border:3px solid var(--ink);border-radius:50%;margin:auto}.af .vink::before{background:var(--ink)}.af>span{text-decoration:line-through;opacity:.7}
 .weg{font-size:14px;font-weight:600;padding:0 8px;flex:none}.leeg{opacity:.8}label{display:block;font-weight:600;margin:0 0 12px}label input,label select{margin-top:4px;display:block;font-weight:400}label.aan{display:flex;gap:12px;align-items:center;min-height:44px}label.aan input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--ink)}
 .stapel{flex-wrap:wrap}.stapel>*{flex:1 1 140px}#hulp li{display:block;padding:0}#hulp li button{width:100%;text-align:left;min-height:52px;padding:0;border-radius:0}ol{padding-left:22px}ol li{display:list-item;border:0;min-height:0;margin-bottom:8px}
-#alarm{position:fixed;inset:0;background:var(--rood);color:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;font-size:32px;font-weight:800;line-height:1.1}#alarm button{background:var(--bg);color:var(--ink);font-size:20px;font-weight:800;padding:0 40px;min-height:64px;border-radius:32px}
-#klok{position:fixed;inset:0;width:100%;border-radius:0;background:#1f1702;color:#ffc62e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:600;overflow-wrap:anywhere}#klok b{font-size:min(30vw,60vh);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#alarm{position:fixed;inset:0;background:var(--rood);color:var(--op);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;font-size:32px;font-weight:800;line-height:1.1}#alarm button{background:#fff;color:#111;font-size:20px;font-weight:800;padding:0 40px;min-height:64px;border-radius:32px}
+#klok{position:fixed;inset:0;width:100%;border-radius:0;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:600;overflow-wrap:anywhere}#klok b{font-size:min(30vw,60vh);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 #klokken{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#klokken b{font-size:28px;font-variant-numeric:tabular-nums;font-weight:800}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app">
@@ -49,6 +49,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:8px
  <form id="vraag"><input id="zin" autocomplete="off" enterkeyhint="send" placeholder="Of typ je commando" aria-label="Typ je commando"><button class="vol">Doe</button></form>
 </section>
 <section id="lijsten" hidden><h1>Lijsten</h1><h2>Boodschappen</h2><ul id="l-lijst"></ul><form data-voeg="lijst"><input id="n-lijst" placeholder="Iets toevoegen" aria-label="Boodschap toevoegen"><button class="vol">Zet erbij</button></form>
+ <h2>Werk</h2><p id="w-stand"></p><p><button class="vol" id="w-klok"></button></p><ul id="l-werk"></ul><form data-voeg="werk"><input id="n-werk" placeholder="Nieuwe taak" aria-label="Werktaak toevoegen"><button class="vol">Zet erbij</button></form>
  <h2>Herinneringen</h2><ul id="l-herinneringen"></ul><h2>Notities</h2><ul id="l-notities"></ul><form data-voeg="notities"><input id="n-notities" placeholder="Nieuwe notitie" aria-label="Notitie toevoegen"><button class="vol">Bewaar</button></form>
  <h2>Verjaardagen</h2><ul id="l-verjaardagen"></ul><h2>Uitgaven</h2><ul id="l-uitgaven"></ul></section>
 <section id="hulp" hidden><h1>Wat je kunt zeggen</h1><p>Tik op een voorbeeld om het te proberen.</p><div id="voorbeelden"></div></section>
@@ -71,7 +72,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:8px
 </div><button id="klok" aria-label="Klok sluiten" hidden><b id="k-tijd"></b><span id="k-dag"></span><span id="k-straks"></span></button><div id="alarm" role="alertdialog" aria-label="Alarm" hidden><span id="a-tekst"></span><button id="a-stop">Stop</button></div>
 <script src="brein.js"></script><script>{
 const $=i=>document.getElementById(i),B=Brein,SL='assistent-v1';
-const leeg={naam:'Maatje',ik:'',stad:'',muziek:'apple music',stem:'',spreek:true,koppel:false,timers:[],lijst:[],notities:[],herinneringen:[],uitgaven:[],verjaardagen:[],stopwatch:0,auto:null,contacten:[],eigen:[]};
+const leeg={naam:'Maatje',ik:'',stad:'',muziek:'apple music',stem:'',spreek:true,koppel:false,timers:[],lijst:[],werk:[],uren:[],werkt:0,notities:[],herinneringen:[],uitgaven:[],verjaardagen:[],stopwatch:0,auto:null,contacten:[],eigen:[]};
 let D={...leeg},vorige=null,rec=null,ctx=null,piep=null,luistert=false;
 const laad=()=>{try{D={...leeg,...JSON.parse(localStorage.getItem(SL)||'{}')}}catch{}};laad();
 const bewaar=()=>{try{localStorage.setItem(SL,JSON.stringify(D))}catch{}};
@@ -96,7 +97,7 @@ function spreek(t){wacht='';if(!D.spreek||!synth)return;synth.cancel();const u=n
 function zeg(t,wie,r){const b=el('div',wie,t);if(r){const a=el(r.ics||r.url?'a':'button','doe',r.label);b.append(el('br'));
  if(r.ics){a.href=URL.createObjectURL(new Blob([r.ics],{type:'text/calendar'}));a.download='afspraak.ics'}else if(r.url){a.href=r.url;if(/^https?:/.test(r.url)){a.target='_blank';a.rel='noopener'}}else a.onclick=r.klik;b.append(a)}
  $('chat').append(b);while($('chat').children.length>60)$('chat').firstChild.remove();$('chat').scrollTop=1e9}
-const LIJSTEN=['lijst','notities','herinneringen','timers','uitgaven','verjaardagen'],kopie=()=>JSON.stringify(LIJSTEN.map(k=>D[k]));
+const LIJSTEN=['lijst','notities','herinneringen','timers','uitgaven','verjaardagen','werk','uren','werkt'],kopie=()=>JSON.stringify(LIJSTEN.map(k=>D[k]));
 const terug=()=>{if(!vorige)return'Er is niets om ongedaan te maken.';JSON.parse(vorige).forEach((x,i)=>D[LIJSTEN[i]]=x);vorige=null;bewaar();teken();return'Het is teruggezet.'};
 async function doe(zin,auto=true){zin=zin.trim();if(!zin)return;synth?.cancel();zeg(zin,'ik');const oud=kopie();
  let r;try{r=B.verwerk(zin,D);if(r.then){status('Even opzoeken');r=await r}}catch(e){console.error(e);r={say:'Daar ging iets mis. Probeer het anders te zeggen.'}}
@@ -121,11 +122,11 @@ $('kop').onclick=()=>{if(wacht){const t=wacht;status();spreek(t);return}if(luist
 
 // Lijsten
 function rij(k,x){const li=el('li',x.klaar?'af':''),s=el('span','',x.tekst??x.naam??x.zin);
- if(k==='lijst'){const v=el('button','vink');v.setAttribute('aria-label','Afvinken: '+x.tekst);v.onclick=()=>{x.klaar=!x.klaar;bewaar();teken()};li.append(v)}
+ if(k==='lijst'||k==='werk'){const v=el('button','vink');v.setAttribute('aria-label','Afvinken: '+x.tekst);v.onclick=()=>{x.klaar=!x.klaar;bewaar();teken()};li.append(v)}
  const sub=(k==='herinneringen'?(x.op?B.wanneer(new Date(x.op),new Date())+(x.herhaal?', elke '+x.herhaal:''):''):k==='uitgaven'?B.euro(x.bedrag)+', '+new Date(x.op).toLocaleDateString('nl-BE',{day:'numeric',month:'long'}):k==='verjaardagen'?B.volgende(x.dag,x.maand,new Date()).toLocaleDateString('nl-BE',{day:'numeric',month:'long'})+', '+B.over(B.dagenTot(B.volgende(x.dag,x.maand,new Date()),new Date())):'')||(k==='contacten'?x.nummer:k==='eigen'?x.doe:'');if(sub)s.append(el('small','',sub));
  const w=el('button','weg','Verwijder');w.onclick=()=>{if(LIJSTEN.includes(k))vorige=kopie();D[k]=D[k].filter(y=>y!==x);bewaar();teken()};li.append(s,w);return li}
-function teken(){for(const k of['lijst','herinneringen','notities','verjaardagen','uitgaven','contacten','eigen'])$('l-'+k).replaceChildren(...(D[k].length?D[k].map(x=>rij(k,x)):[el('li','leeg',{lijst:'Je lijst is leeg.',herinneringen:'Zeg: herinner me om 18 uur aan de was.',notities:'Zeg: noteer dat de sleutel bij oma ligt.',verjaardagen:'Zeg: mama is jarig op 3 mei.',uitgaven:'Zeg: ik heb 12 euro uitgegeven aan lunch.',contacten:'Nog geen contacten.',eigen:'Nog geen eigen commando\'s.'}[k])]));tik()}
-for(const f of document.querySelectorAll('[data-voeg]'))f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim(),k=f.dataset.voeg;if(!t)return;i.value='';k==='lijst'?D.lijst.push({id:B.id(),tekst:t,klaar:false}):D.notities.unshift({id:B.id(),tekst:t,op:Date.now()});bewaar();teken()};
+function teken(){for(const k of['lijst','werk','herinneringen','notities','verjaardagen','uitgaven','contacten','eigen'])$('l-'+k).replaceChildren(...(D[k].length?D[k].map(x=>rij(k,x)):[el('li','leeg',{lijst:'Je lijst is leeg.',werk:'Zeg: zet rapport afmaken op mijn werklijst.',herinneringen:'Zeg: herinner me om 18 uur aan de was.',notities:'Zeg: noteer dat de sleutel bij oma ligt.',verjaardagen:'Zeg: mama is jarig op 3 mei.',uitgaven:'Zeg: ik heb 12 euro uitgegeven aan lunch.',contacten:'Nog geen contacten.',eigen:'Nog geen eigen commando\'s.'}[k])]));tik()}
+for(const f of document.querySelectorAll('[data-voeg]'))f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim(),k=f.dataset.voeg;if(!t)return;i.value='';k!=='notities'?D[k].push({id:B.id(),tekst:t,klaar:false}):D.notities.unshift({id:B.id(),tekst:t,op:Date.now()});bewaar();teken()};
 $('f-contact').onsubmit=e=>{e.preventDefault();const naam=$('c-naam').value.trim(),nummer=$('c-nr').value.trim();if(!naam||!nummer)return;D.contacten.push({id:B.id(),naam,nummer});$('c-naam').value=$('c-nr').value='';bewaar();teken()};
 $('f-eigen').onsubmit=e=>{e.preventDefault();const zin=$('e-zin').value.trim(),soort=$('e-soort').value;let d=$('e-doe').value.trim();if(!zin||!d)return;if(soort==='link'){if(/^(javascript|data|vbscript):/i.test(d))return;if(!/^[a-z][\w+.-]*:/i.test(d))d='https://'+d}D.eigen.push({id:B.id(),zin,soort,doe:d});$('e-zin').value=$('e-doe').value='';bewaar();teken()};
 
@@ -144,7 +145,9 @@ addEventListener('storage',e=>{if(e.key===SL){laad();vul();teken()}});document.a
 function toet(){if(!ctx)return;for(const d of[0,.25,.5]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ctx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d+.2);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+.2)}}
 function alarm(t){$('a-tekst').textContent=$('alarm').hidden?t:$('a-tekst').textContent+' · '+t;$('alarm').hidden=false;$('a-stop').focus();toet();clearInterval(piep);piep=setInterval(toet,1500);spreek(t)}
 $('a-stop').onclick=()=>{$('alarm').hidden=true;clearInterval(piep);synth?.cancel()};
-function tik(){const n=Date.now(),af=D.timers.filter(t=>t.eind<=n),h=D.herinneringen.filter(h=>h.op&&h.op<=n);
+function werkTik(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate()),v=B.gewerkt(D,+d,n);d.setDate(d.getDate()-(d.getDay()+6)%7);const w=B.gewerkt(D,+d,n),t=s=>B.duurTekst(s)||'0 minuten';$('w-stand').textContent=`Vandaag ${t(v)}, deze week ${t(w)}.`;$('w-klok').textContent=D.werkt?'Klok uit':'Klok in'}
+$('w-klok').onclick=()=>{vorige=kopie();B.verwerk(D.werkt?'klok uit':'klok in',D);bewaar();teken()};
+function tik(){werkTik();const n=Date.now(),af=D.timers.filter(t=>t.eind<=n),h=D.herinneringen.filter(h=>h.op&&h.op<=n);
  if(af.length||h.length){D.timers=D.timers.filter(t=>t.eind>n);D.herinneringen=D.herinneringen.filter(x=>!h.includes(x)||x.herhaal);h.forEach(x=>{if(x.herhaal)x.op=B.naar(x.op,x.herhaal,n)});bewaar();af.forEach(t=>alarm(`Timer van ${B.duurTekst(t.duur)} is klaar`));h.forEach(x=>alarm(`Niet vergeten: ${x.tekst}`));teken();return}
  klokTik();waak();const sw=D.stopwatch?[{sw:1,eind:n+(n-D.stopwatch)}]:[];
  $('klokken').replaceChildren(...[...D.timers,...sw].map(t=>{const s=Math[t.sw?'floor':'ceil']((t.eind-n)/1000),p=x=>String(x).padStart(2,'0');return el('b','',(s>=3600?Math.floor(s/3600)+':':'')+p(Math.floor(s%3600/60))+':'+p(s%60))}))}
@@ -168,7 +171,7 @@ $('b-zet').onclick=()=>{let n;try{n=JSON.parse($('b-tekst').value)}catch{}
 if(eigen&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // Voorbeelden
-const V={'Elke dag':['Goedemorgen','Herinner me elke dag om 8 uur aan mijn vitamines','Onthoud waar ik sta','Waar staat mijn auto'],'Tijd en timers':['Zet een timer van 10 minuten','Hoe lang nog op de timer','Stop de timer','Start de stopwatch','Hoe laat is het in New York','Hoeveel dagen tot kerst','Klokscherm'],'Onthouden':['Herinner me om 18 uur aan de was','Zet melk en brood op mijn lijst','Wat staat er op mijn boodschappenlijst','Noteer dat de sleutel bij oma ligt','Waar ligt de sleutel','Mama is jarig op 3 mei','Wie is er binnenkort jarig','Ik heb 12 euro uitgegeven aan lunch','Hoeveel heb ik deze maand uitgegeven','Maak ongedaan'],'Agenda en berichten':['Zet tandarts morgen om 15 uur in mijn agenda','Wat staat er in mijn agenda','Bel mama','Stuur een bericht naar mama: ik ben onderweg','Schrijf een mail over het feest'],'iPhone':['Open WhatsApp','Speel Stromae','Navigeer naar Brussel','Apotheek in de buurt','Zoek pannenkoeken'],'Weten':['Wat voor weer wordt het morgen','Wie is Stromae','15 procent van 80','Hoeveel is 5 mijl in kilometer','Hoeveel is 20 dollar in euro','Vertaal goedemorgen naar het Frans','Wanneer gaat de zon onder','Kies tussen pizza en pasta','Vertel een mop']};
+const V={'Elke dag':['Goedemorgen','Herinner me elke dag om 8 uur aan mijn vitamines','Onthoud waar ik sta','Waar staat mijn auto'],'Tijd en timers':['Zet een timer van 10 minuten','Hoe lang nog op de timer','Stop de timer','Start de stopwatch','Hoe laat is het in New York','Hoeveel dagen tot kerst','Klokscherm'],'Onthouden':['Herinner me om 18 uur aan de was','Zet melk en brood op mijn lijst','Wat staat er op mijn boodschappenlijst','Noteer dat de sleutel bij oma ligt','Waar ligt de sleutel','Zet rapport afmaken op mijn werklijst','Ik begin met werken','Hoeveel heb ik deze week gewerkt','Mama is jarig op 3 mei','Wie is er binnenkort jarig','Ik heb 12 euro uitgegeven aan lunch','Hoeveel heb ik deze maand uitgegeven','Maak ongedaan'],'Agenda en berichten':['Zet tandarts morgen om 15 uur in mijn agenda','Wat staat er in mijn agenda','Bel mama','Stuur een bericht naar mama: ik ben onderweg','Schrijf een mail over het feest'],'iPhone':['Open WhatsApp','Speel Stromae','Navigeer naar Brussel','Apotheek in de buurt','Zoek pannenkoeken'],'Weten':['Wat voor weer wordt het morgen','Wie is Stromae','15 procent van 80','Hoeveel is 5 mijl in kilometer','Hoeveel is 20 dollar in euro','Vertaal goedemorgen naar het Frans','Wanneer gaat de zon onder','Kies tussen pizza en pasta','Vertel een mop']};
 $('voorbeelden').replaceChildren(...Object.entries(V).flatMap(([k,a])=>{const u=el('ul');u.append(...a.map(z=>{const l=el('li'),b=el('button','',z);b.onclick=()=>{toon('praat');doe(z)};l.append(b);return l}));return[el('h2','',k),u]}));
 $('chips').replaceChildren(...['Mijn dag','Zet een timer van 10 minuten','Klokscherm','Wat voor weer wordt het','Wat staat er op mijn boodschappenlijst','Vertel een mop'].map(z=>{const b=el('button','',z);b.onclick=()=>doe(z);return b}));
 

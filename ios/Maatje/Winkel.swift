@@ -47,7 +47,7 @@ struct Bericht: Identifiable, Equatable {
     func onthoud() { vorige = g }
     @discardableResult func terug() -> String {
         guard let v = vorige else { return "Er is niets om ongedaan te maken." }
-        g.lijst = v.lijst; g.notities = v.notities; g.herinneringen = v.herinneringen; g.timers = v.timers; g.uitgaven = v.uitgaven; g.verjaardagen = v.verjaardagen
+        g.lijst = v.lijst; g.notities = v.notities; g.herinneringen = v.herinneringen; g.timers = v.timers; g.uitgaven = v.uitgaven; g.verjaardagen = v.verjaardagen; g.werk = v.werk; g.uren = v.uren; g.werkt = v.werkt
         vorige = nil; return "Het is teruggezet."
     }
 
@@ -84,6 +84,7 @@ extension Gegevens {
         if na.lijst != voor.lijst { r.lijst = na.lijst }; if na.notities != voor.notities { r.notities = na.notities }
         if na.herinneringen != voor.herinneringen { r.herinneringen = na.herinneringen }; if na.timers != voor.timers { r.timers = na.timers }
         if na.uitgaven != voor.uitgaven { r.uitgaven = na.uitgaven }; if na.verjaardagen != voor.verjaardagen { r.verjaardagen = na.verjaardagen }
+        if na.werk != voor.werk { r.werk = na.werk }; if na.uren != voor.uren { r.uren = na.uren }; if na.werkt != voor.werkt { r.werkt = na.werkt }
         r.stopwatch = na.stopwatch; return r
     }
     static var demo: Gegevens {
@@ -93,6 +94,7 @@ extension Gegevens {
         d.notities = [Notitie(id: "1", tekst: "De sleutel ligt bij oma", op: nu)]
         d.verjaardagen = [Verjaardag(id: "1", naam: "Mama", dag: 3, maand: 4)]
         d.uitgaven = [Uitgave(id: "1", tekst: "Lunch", bedrag: 12.5, op: nu), Uitgave(id: "2", tekst: "Boodschappen", bedrag: 38.2, op: nu)]
+        d.werk = ["Rapport afmaken", "Klant terugbellen"].map { Item(id: nieuwId(), tekst: $0) }; d.werkt = nu - 2.5 * uur
         d.timers = [Wekker(id: "1", eind: nu + 594_000, duur: 600)]
         return d
     }

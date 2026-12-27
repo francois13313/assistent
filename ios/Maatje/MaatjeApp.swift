@@ -12,6 +12,7 @@ import SwiftUI
                 InstellingenView().tabItem { Label("Instellingen", systemImage: "gearshape") }.tag(2)
             }
             .tint(Color.accent).environmentObject(w).environment(\.locale, Date.nl)
+            .sheet(isPresented: .constant(Winkel.demo && tab == 3)) { NavigationStack { LijstView(soort: .werk) }.environmentObject(w) }
             .fullScreenCover(isPresented: $w.klok) { KlokView().environmentObject(w) }
             .onChange(of: fase) { if fase == .active { w.ververs() } }
         }

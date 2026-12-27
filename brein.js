@@ -169,6 +169,7 @@ async function overzicht(data, nu) {
   z.push(h.length ? 'Vandaag: ' + opsom(h.map(h => `${h.tekst} om ${klok(new Date(h.op))}`)) + '.' : 'Je hebt vandaag geen herinneringen meer.');
   const j = data.verjaardagen.filter(v => dagenTot(volgende(v.dag, v.maand, nu), nu) === 0); if (j.length) z.push(`${opsom(j.map(v => v.naam))} ${j.length > 1 ? 'zijn' : 'is'} jarig!`);
   const b = data.lijst.filter(i => !i.klaar).length; if (b) z.push(`Er ${b === 1 ? 'staat 1 ding' : `staan ${b} dingen`} op je boodschappenlijst.`);
+  const t = (data.werk || []).filter(i => !i.klaar).length; if (t) z.push(`Voor je werk ${t === 1 ? 'staat er 1 taak' : `staan er ${t} taken`} open.`);
   return {say: z.join(' ')};
 }
 // Eenheden: [groep, factor]
@@ -219,6 +220,40 @@ function bediening(z, l, data) {
   if (/opslag|geheugen vrij|vrije ruimte/.test(l)) return {say: 'Ik kijk.', apparaat: {wat: 'opslag'}};
   if (/klembord/.test(l)) return {say: 'Ik kijk.', apparaat: {wat: 'klembord'}};
   if (m = z.match(/^(?:kopieer|typ|tik)\s+(.+)$/i)) return {say: 'Gekopieerd. Houd je vinger in een tekstveld en kies Plak.', apparaat: {wat: 'kopieer', tekst: groot(m[1])}};
+  return null;
+}
+
+// Werk: een takenlijst en in- en uitklokken
+function gewerkt(data, van, nu) {
+  const blok = [...data.uren, ...(data.werkt ? [{van: data.werkt, tot: +nu}] : [])];
+  return Math.round(blok.reduce((s, u) => s + Math.max(0, u.tot - Math.max(u.van, van)), 0) / 60000) * 60;
+}
+function werk(z, l, data, nu) {
+  data.werk ??= []; data.uren ??= []; data.werkt ??= 0;
+  let m;
+  const LW = "(?:mijn |de )?(?:werklijst(?:je)?|werktaken|takenlijst(?: van (?:het )?werk)?|lijst (?:van|voor) (?:het )?werk|werk)";
+  if (/^(?:ik begin (?:nu )?(?:met werken|te werken|aan mijn werk)|ik start met werken|start (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?in|inklokken)$/.test(l)) {
+    if (data.werkt) return {say: `Je bent al ingeklokt sinds ${klok(new Date(data.werkt))}.`};
+    data.werkt = +nu; return {say: `Ingeklokt om ${klok(nu)}. Werk ze!`};
+  }
+  if (/^(?:ik (?:stop|ben klaar) met (?:werken|mijn werk)|stop (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?uit|uitklokken)$/.test(l)) {
+    if (!data.werkt) return {say: 'Je bent niet ingeklokt.'};
+    const s = Math.round((nu - data.werkt) / 60000) * 60; data.uren.unshift({id: id(), van: data.werkt, tot: +nu}); data.werkt = 0;
+    return {say: `Uitgeklokt om ${klok(nu)}. Je werkte ${duurTekst(s) || 'minder dan een minuut'}.`};
+  }
+  if (/gewerkt|werkuren/.test(l)) {
+    const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()); let p = 'vandaag';
+    if (/week/.test(l)) { p = 'deze week'; d.setDate(d.getDate() - (d.getDay() + 6) % 7); } else if (/maand/.test(l)) { p = 'deze maand'; d.setDate(1); }
+    const s = gewerkt(data, +d, nu); return {say: s ? `Je werkte ${p} ${duurTekst(s)}.` : `Je hebt ${p} nog geen werkuren.`};
+  }
+  if ((m = z.match(new RegExp(`^(?:zet|voeg|schrijf)\\s+(.+?)\\s+(?:toe\\s+)?(?:op|aan|bij)\\s+${LW}(?:\\s+toe)?$`, 'i'))) || (m = z.match(/^(?:nieuwe )?(?:werktaak|taak voor (?:het )?werk)[\s:]+(.+)$/i))) {
+    data.werk.push({id: id(), tekst: groot(m[1]), klaar: false}); return {say: `${groot(m[1])} staat bij je werk.`};
+  }
+  if ((m = z.match(/^(?:vink|streep)\s+(.+?)\s+af$/i)) || (m = z.match(/^(?:ik ben )?klaar met\s+(.+)$/i))) {
+    const t = [...data.werk, ...data.lijst].find(t => !t.klaar && t.tekst.toLowerCase() === m[1].toLowerCase()) || data.werk.find(t => !t.klaar && t.tekst.toLowerCase().includes(m[1].toLowerCase()));
+    if (!t) return {say: `Ik vind ${m[1]} niet op je lijsten.`}; t.klaar = true; return {say: `${t.tekst} is afgevinkt.`};
+  }
+  if (/werklijst|werktaken|taken/.test(l) || /^wat (?:moet|staat|is|heb).*\bwerk\b/.test(l)) { const o = data.werk.filter(t => !t.klaar).map(t => t.tekst); return {say: o.length ? `Voor je werk: ${opsom(o)}.` : 'Je hebt geen open werktaken.'}; }
   return null;
 }
 
@@ -302,6 +337,7 @@ function verwerk(ruw, data, nu = new Date()) {
   if (/^(ongedaan maken|maak (?:dat )?ongedaan|herstel)$/.test(l)) return {undo: true};
 
   const b0 = bediening(z, l, data); if (b0) return b0;
+  const w0 = werk(z, l, data, nu); if (w0) return w0;
   const x0 = extra(z, l, data, nu); if (x0) return x0;
 
   // Timers
@@ -404,6 +440,6 @@ function verwerk(ruw, data, nu = new Date()) {
   return {say: 'Dat commando ken ik niet.', url: zoek(z), label: 'Zoek op het web'};
 }
 const naar = (op, her, nu) => { const d = new Date(op); do d.setDate(d.getDate() + (her === 'week' ? 7 : 1)); while (d <= nu); return +d; };
-const api = {naar, euro, over, dagenTot, volgende, verwerk, moment, duur, duurTekst, reken, wanneer, opdracht, id};
+const api = {gewerkt, naar, euro, over, dagenTot, volgende, verwerk, moment, duur, duurTekst, reken, wanneer, opdracht, id};
 if (typeof module !== 'undefined') module.exports = api; else root.Brein = api;
 })(this);

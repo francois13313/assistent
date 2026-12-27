@@ -1,9 +1,9 @@
 import SwiftUI
 
 enum Soort: String, CaseIterable, Identifiable {
-    case herinneringen = "Herinneringen", lijst = "Boodschappen", notities = "Notities", verjaardagen = "Verjaardagen", uitgaven = "Uitgaven"
+    case herinneringen = "Herinneringen", lijst = "Boodschappen", notities = "Notities", verjaardagen = "Verjaardagen", uitgaven = "Uitgaven", werk = "Werk"
     var id: String { rawValue }
-    var icoon: String { switch self { case .herinneringen: "bell.fill"; case .lijst: "cart.fill"; case .notities: "note.text"; case .verjaardagen: "gift.fill"; case .uitgaven: "eurosign.circle.fill" } }
+    var icoon: String { switch self { case .herinneringen: "bell.fill"; case .lijst: "cart.fill"; case .notities: "note.text"; case .verjaardagen: "gift.fill"; case .uitgaven: "eurosign.circle.fill"; case .werk: "briefcase.fill" } }
 }
 
 struct OverzichtView: View {
@@ -13,6 +13,7 @@ struct OverzichtView: View {
     private func uitleg(_ s: Soort) -> (String, String) {
         switch s {
         case .herinneringen: return ("\(w.g.herinneringen.count)", "")
+        case .werk: return ("", "")
         case .lijst: let o = w.g.lijst.filter { !$0.klaar }; return ("\(o.count)", o.isEmpty ? "Niets nodig" : o.prefix(3).map(\.tekst).joined(separator: ", "))
         case .notities: return ("\(w.g.notities.count)", w.g.notities.first?.tekst ?? "Nog leeg")
         case .verjaardagen: let v = w.g.verjaardagen.min { $0.volgende < $1.volgende }; return ("\(w.g.verjaardagen.count)", v.map { "\($0.naam), \($0.volgende.dagTekst.lowercased())" } ?? "Nog leeg")
@@ -23,10 +24,11 @@ struct OverzichtView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(Date.now.formatted(Date.FormatStyle(locale: Date.nl).weekday(.wide).day().month(.wide)).capitalized(with: Date.nl)).font(.headline)
+                    Text(Date.now.formatted(Date.FormatStyle(locale: Date.nl).weekday(.wide).day().month(.wide)).eersteHoofdletter).font(.headline)
                     NavigationLink(value: Soort.herinneringen) { eerst }.buttonStyle(.plain)
+                    NavigationLink(value: Soort.werk) { werkKaart }.buttonStyle(.plain)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], spacing: 14) {
-                        ForEach(Soort.allCases.filter { $0 != .herinneringen }) { s in NavigationLink(value: s) { kaart(s) }.buttonStyle(.plain) }
+                        ForEach(Soort.allCases.filter { $0 != .herinneringen && $0 != .werk }) { s in NavigationLink(value: s) { kaart(s) }.buttonStyle(.plain) }
                     }
                 }.padding(20)
             }
@@ -44,6 +46,15 @@ struct OverzichtView: View {
                     VStack(alignment: .leading) { Text(h.tekst.prefix(1).uppercased() + h.tekst.dropFirst()).font(.body.weight(.semibold)); Text(Date(ms: h.op!).dagTekst + (h.herhaal.map { ", elke \($0)" } ?? "")).font(.footnote).opacity(0.8) }
                 }
             }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(20).background(Color.kaart, in: .rect(cornerRadius: 26)).foregroundStyle(.white)
+    }
+    private var werkKaart: some View {
+        let open = w.g.werk.filter { !$0.klaar }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack { Label("Werk", systemImage: Soort.werk.icoon).font(.headline); Spacer(); Text(w.g.werkt > 0 ? "Ingeklokt sinds \(Date(ms: w.g.werkt).klok)" : "Niet ingeklokt").font(.footnote.weight(.semibold)); Image(systemName: "chevron.right") }
+            if open.isEmpty { Text("Geen open taken").opacity(0.9) }
+            ForEach(open.prefix(2)) { Text($0.tekst).font(.body.weight(.semibold)).lineLimit(1) }
+            if open.count > 2 { Text("en nog \(open.count - 2)").font(.footnote) }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(20).background(Color.kop, in: .rect(cornerRadius: 26)).foregroundStyle(Color.opKop)
     }
     private func kaart(_ s: Soort) -> some View {
@@ -63,11 +74,13 @@ struct LijstView: View {
     @State private var bedrag: Double?
     @State private var dag = Date.now
     @State private var metTijd = true
-    private var vraag: String { switch soort { case .herinneringen: "Waaraan?"; case .lijst: "Wat heb je nodig?"; case .notities: "Schrijf iets op"; case .verjaardagen: "Wie is er jarig?"; case .uitgaven: "Waarvoor?" } }
+    private var vraag: String { switch soort { case .herinneringen: "Waaraan?"; case .lijst: "Wat heb je nodig?"; case .notities: "Schrijf iets op"; case .verjaardagen: "Wie is er jarig?"; case .uitgaven: "Waarvoor?"; case .werk: "Welke taak?" } }
     private var magErbij: Bool { !nieuw.trimmingCharacters(in: .whitespaces).isEmpty && (soort != .uitgaven || bedrag != nil) }
 
     var body: some View {
         List {
+            Group {
+            if soort == .werk { uren }
             Section {
                 TextField(vraag, text: $nieuw).onSubmit(erbij).submitLabel(.done)
                 if soort == .uitgaven { TextField("Bedrag in euro", value: $bedrag, format: .number.locale(Date.nl)).keyboardType(.decimalPad) }
@@ -77,10 +90,8 @@ struct LijstView: View {
             }
             Section {
                 switch soort {
-                case .lijst:
-                    ForEach($w.g.lijst) { $x in
-                        Button { w.onthoud(); x.klaar.toggle() } label: { Label { Text(x.tekst).strikethrough(x.klaar).opacity(x.klaar ? 0.6 : 1) } icon: { Image(systemName: x.klaar ? "checkmark.circle.fill" : "circle") } }.foregroundStyle(Color.tekst)
-                    }.onDelete { w.onthoud(); w.g.lijst.remove(atOffsets: $0) }
+                case .lijst: vinkjes($w.g.lijst)
+                case .werk: vinkjes($w.g.werk)
                 case .herinneringen:
                     ForEach(w.g.herinneringen) { h in rij(h.tekst, h.op.map { Date(ms: $0).dagTekst + " om " + Date(ms: $0).klok + (h.herhaal.map { ", elke \($0)" } ?? "") + ($0 < Date.now.ms ? ", geweest" : "") }) }.onDelete { w.onthoud(); w.g.herinneringen.remove(atOffsets: $0) }
                 case .notities: ForEach($w.g.notities) { $n in TextField("Notitie", text: $n.tekst, axis: .vertical) }.onDelete { w.onthoud(); w.g.notities.remove(atOffsets: $0) }
@@ -88,17 +99,38 @@ struct LijstView: View {
                 case .uitgaven: ForEach(w.g.uitgaven) { u in HStack { rij(u.tekst, Date(ms: u.op).dagTekst); Spacer(); Text(u.bedrag.euro).font(.headline).monospacedDigit() } }.onDelete { w.onthoud(); w.g.uitgaven.remove(atOffsets: $0) }
                 }
             } footer: { Text("Veeg naar links om iets te verwijderen.") }
+            if soort == .werk, w.g.werk.contains(where: \.klaar) { Button("Wis wat afgevinkt is") { w.onthoud(); w.g.werk.removeAll(where: \.klaar) } }
             if soort == .lijst, w.g.lijst.contains(where: \.klaar) { Button("Wis wat afgevinkt is") { w.onthoud(); w.g.lijst.removeAll(where: \.klaar) } }
+            }.listRowBackground(Color.vlak)
         }
         .scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle(soort.rawValue).navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Zet terug", systemImage: "arrow.uturn.backward") { w.terug() } }
     }
+    private func vinkjes(_ b: Binding<[Item]>) -> some View {
+        ForEach(b) { $x in
+            Button { w.onthoud(); x.klaar.toggle() } label: { Label { Text(x.tekst).strikethrough(x.klaar).opacity(x.klaar ? 0.6 : 1) } icon: { Image(systemName: x.klaar ? "checkmark.circle.fill" : "circle").foregroundStyle(Color.accent) } }.foregroundStyle(Color.tekst)
+        }.onDelete { w.onthoud(); b.wrappedValue.remove(atOffsets: $0) }
+    }
+    private var uren: some View {
+        Section("Werkuren") {
+            TimelineView(.periodic(from: .now, by: 30)) { t in
+                let c = Calendar(identifier: .iso8601), week = c.dateInterval(of: .weekOfYear, for: t.date)?.start ?? t.date
+                VStack(spacing: 14) {
+                    HStack { teller("Vandaag", w.g.gewerkt(sinds: c.startOfDay(for: t.date))); teller("Deze week", w.g.gewerkt(sinds: week)) }
+                    Button { w.onthoud(); w.g.klok() } label: { Label(w.g.werkt > 0 ? "Klok uit" : "Klok in", systemImage: w.g.werkt > 0 ? "stop.fill" : "play.fill").frame(maxWidth: .infinity) }.buttonStyle(Vol())
+                }.padding(.vertical, 6)
+            }
+            ForEach(w.g.uren.prefix(14)) { u in HStack { rij(Date(ms: u.van).dagTekst, Date(ms: u.van).klok + " tot " + Date(ms: u.tot).klok); Spacer(); Text(((u.tot - u.van) / 1000).uurTekst).font(.headline).monospacedDigit() } }.onDelete { w.onthoud(); w.g.uren.remove(atOffsets: $0) }
+        }
+    }
+    private func teller(_ n: String, _ s: Double) -> some View { VStack(alignment: .leading) { Text(s.uurTekst).font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6); Text(n).font(.footnote) }.frame(maxWidth: .infinity, alignment: .leading) }
     private func rij(_ a: String, _ b: String?) -> some View { VStack(alignment: .leading, spacing: 2) { Text(a); if let b { Text(b).font(.footnote).foregroundStyle(.secondary) } } }
     private func erbij() {
         guard magErbij else { return }
         let t = nieuw.trimmingCharacters(in: .whitespaces), c = Calendar.current; w.onthoud()
         switch soort {
         case .lijst: w.g.lijst.append(Item(id: nieuwId(), tekst: t))
+        case .werk: w.g.werk.append(Item(id: nieuwId(), tekst: t))
         case .notities: w.g.notities.insert(Notitie(id: nieuwId(), tekst: t, op: Date.now.ms), at: 0)
         case .herinneringen: w.g.herinneringen.append(Herinnering(id: nieuwId(), tekst: t, op: metTijd ? dag.ms : nil))
         case .verjaardagen: w.g.verjaardagen.append(Verjaardag(id: nieuwId(), naam: t, dag: c.component(.day, from: dag), maand: c.component(.month, from: dag) - 1))

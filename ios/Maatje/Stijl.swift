@@ -1,10 +1,11 @@
 import SwiftUI
 
 extension Color {
-    static let geel = Color(red: 1, green: 0.776, blue: 0.18)
-    static let inkt = Color(red: 0.122, green: 0.09, blue: 0.008)
-    static let grond = Color("Grond"), vlak = Color("Vlak"), tekst = Color("Tekst"), kop = Color("Kop"), opKop = Color("OpKop"), accent = Color("Accent")
+    static let rood = Color(red: 0.812, green: 0.063, blue: 0.125)
+    static let inkt = Color(red: 0.043, green: 0.043, blue: 0.043)
+    static let grond = Color("Grond"), vlak = Color("Vlak"), tekst = Color("Tekst"), kop = Color("Kop"), opKop = Color("OpKop"), accent = Color("Accent"), kaart = Color("Kaart")
 }
+extension String { var eersteHoofdletter: String { prefix(1).uppercased() + dropFirst() } }
 struct Gezicht: View {
     var luistert = false, spreekt = false
     @State private var golf = false
