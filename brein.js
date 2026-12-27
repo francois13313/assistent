@@ -363,7 +363,7 @@ async function droog(stad, morgen, skaten, nu) {
   if (!stad) return {say: 'Voor welke stad? Vul je stad in bij Instellingen, of zeg bijvoorbeeld "blijft het droog in Gent".'};
   try {
     const g = await plek(stad); if (!g) return {say: `Ik vind geen plaats met de naam ${stad}.`};
-    const w = await haal(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=time&hourly=precipitation,precipitation_probability,wind_speed_10m,temperature_2m&timezone=auto&past_hours=2&forecast_days=2`);
+    const w = await haal(`https://api.open-meteo.com/v1/forecast?latitude=${g.latitude}&longitude=${g.longitude}&current=temperature_2m&hourly=precipitation,precipitation_probability,wind_speed_10m,temperature_2m&timezone=auto&forecast_days=2`);
     const h = w.hourly, dag = w.current.time.slice(0, 10), nuUur = w.current.time.slice(0, 13), dagen = [...new Set(h.time.map(t => t.slice(0, 10)))], d = morgen ? dagen[dagen.indexOf(dag) + 1] : dag;
     const uren = h.time.map((t, i) => ({t, u: +t.slice(11, 13), nat: h.precipitation[i] >= .1 && h.precipitation_probability[i] >= 30 || h.precipitation_probability[i] >= 55, mm: h.precipitation[i], wind: h.wind_speed_10m[i], gr: h.temperature_2m[i]}));
     const kijk = uren.filter(x => x.t.slice(0, 10) === d && (morgen ? x.u >= 8 : x.t.slice(0, 13) >= nuUur) && x.u <= 22);

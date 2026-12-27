@@ -2,13 +2,19 @@ name: iPhone-app
 on:
   push:
     branches: [iphone-app]
-    paths: ['ios/**', 'brein.js', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'brein.js', 'live.js', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: {group: "ios-${{ github.ref }}", cancel-in-progress: true}
 jobs:
-  test:
+  weer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node test.js && node live.js
+  app:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -31,13 +37,6 @@ jobs:
           for p in shots/*.png; do sips -s format jpeg -s formatOptions 60 --resampleWidth 390 $p --out /tmp/k.jpg >/dev/null; echo "BEELD $(basename $p .png) $(base64 -i /tmp/k.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
         with: {name: schermen, path: ios/shots}
-  # Los van de tests, zodat beide tegelijk lopen
-  app:
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen && cd ios && xcodegen
       - name: Bouw voor iPhone
         run: |
           cd ios; set -o pipefail
