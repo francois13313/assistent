@@ -19,3 +19,9 @@ Zeg "Hé Siri, Maatje" en spreek je commando in. In de app staat bij Instellinge
 - Gebruik de app in Safari. Een versie op het beginscherm bewaart aparte lijsten.
 
 Testen: `node test.js`
+
+## iPhone-app
+
+De map `ios` bevat een echte iPhone-app (SwiftUI) die dezelfde `brein.js` gebruikt. GitHub Actions test hem in de simulator en maakt
+`Maatje.ipa` (Actions, laatste run van "iPhone-app", onderdeel `Maatje-iPhone`). Dat bestand is niet ondertekend: installeer het met
+bijvoorbeeld iloader en SideStore, of onderteken het met een Apple-ontwikkelaarsaccount. Zet nooit sleutels of klantgegevens in deze repository.

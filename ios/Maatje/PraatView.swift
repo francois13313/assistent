@@ -121,11 +121,11 @@ struct HulpView: View {
     private let alles: [(String, String, [String])] = [
         ("Elke dag", "sun.max", ["Goedemorgen", "Zet een timer van 10 minuten", "Start de stopwatch", "Klokscherm"]),
         ("Onthouden", "brain", ["Herinner me om 18 uur aan de was", "Herinner me elke dag om 8 uur aan mijn vitamines", "Zet melk en brood op mijn lijst", "Noteer dat de sleutel bij oma ligt", "Waar ligt de sleutel", "Mama is jarig op 3 mei", "Ik heb 12 euro uitgegeven aan lunch", "Maak ongedaan"]),
-        ("Werk", "briefcase", ["Zet rapport afmaken op mijn werklijst", "Wat staat er op mijn werklijst", "Vink rapport afmaken af", "Ik begin met werken", "Ik stop met werken", "Hoeveel heb ik deze week gewerkt"]),
+        ("Werk", "briefcase", ["Zet rapport afmaken op mijn werklijst", "Wat staat er op mijn werklijst", "Vink rapport afmaken af", "Wat staat er op mijn openingslijst", "Zet kassa tellen op mijn sluitlijst", "Noteer voor morgen: levering controleren", "Ik begin met werken", "Ik stop met werken", "Hoeveel heb ik deze week gewerkt"]),
         ("Agenda en berichten", "calendar", ["Wat staat er morgen in mijn agenda", "Zet tandarts morgen om 15 uur in mijn agenda", "Bel mama", "Stuur een bericht naar mama: ik ben onderweg", "Schrijf een mail over het feest"]),
         ("Apps en onderweg", "iphone", ["Open WhatsApp", "Speel Stromae", "Navigeer naar Brussel", "Apotheek in de buurt", "Onthoud waar ik sta", "Waar staat mijn auto"]),
         ("iPhone bedienen", "slider.horizontal.3", ["Zet de zaklamp aan", "Zet het volume op 50 procent", "Zet het scherm feller", "Pauzeer de muziek", "Volgend nummer", "Welk nummer is dit", "Hoeveel batterij heb ik nog", "Hoeveel opslag is er vrij", "Typ ik ben er over 10 minuten", "Zet wifi uit"]),
-        ("Weten", "lightbulb", ["Wat voor weer wordt het morgen", "Wie is Stromae", "15 procent van 80", "Hoeveel is 5 mijl in kilometer", "Hoeveel is 20 dollar in euro", "Vertaal goedemorgen naar het Frans", "Hoeveel dagen tot kerst"])]
+        ("Weten", "lightbulb", ["Wat voor weer wordt het morgen", "Blijft het droog", "Kan ik morgen gaan skaten", "Wie is Stromae", "15 procent van 80", "Hoeveel is 5 mijl in kilometer", "Hoeveel is 20 dollar in euro", "Vertaal goedemorgen naar het Frans", "Hoeveel dagen tot kerst"])]
     var body: some View {
         NavigationStack {
             List { ForEach(alles, id: \.0) { t, i, z in Section { ForEach(z, id: \.self) { x in Button(x) { kies(x) }.foregroundStyle(Color.tekst) } } header: { Label(t, systemImage: i) } } }

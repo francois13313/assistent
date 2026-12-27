@@ -53,7 +53,7 @@ struct Bericht: Identifiable, Equatable {
     func onthoud() { vorige = g }
     @discardableResult func terug() -> String {
         guard let v = vorige else { return "Er is niets om ongedaan te maken." }
-        g.lijst = v.lijst; g.notities = v.notities; g.herinneringen = v.herinneringen; g.timers = v.timers; g.uitgaven = v.uitgaven; g.verjaardagen = v.verjaardagen; g.werk = v.werk; g.uren = v.uren; g.werkt = v.werkt
+        g.lijst = v.lijst; g.notities = v.notities; g.herinneringen = v.herinneringen; g.timers = v.timers; g.uitgaven = v.uitgaven; g.verjaardagen = v.verjaardagen; g.werk = v.werk; g.uren = v.uren; g.werkt = v.werkt; g.openen = v.openen; g.sluiten = v.sluiten; g.overdracht = v.overdracht
         vorige = nil; return "Het is teruggezet."
     }
 
@@ -91,6 +91,7 @@ extension Gegevens {
         if na.herinneringen != voor.herinneringen { r.herinneringen = na.herinneringen }; if na.timers != voor.timers { r.timers = na.timers }
         if na.uitgaven != voor.uitgaven { r.uitgaven = na.uitgaven }; if na.verjaardagen != voor.verjaardagen { r.verjaardagen = na.verjaardagen }
         if na.werk != voor.werk { r.werk = na.werk }; if na.uren != voor.uren { r.uren = na.uren }; if na.werkt != voor.werkt { r.werkt = na.werkt }
+        if na.openen != voor.openen { r.openen = na.openen }; if na.sluiten != voor.sluiten { r.sluiten = na.sluiten }; if na.overdracht != voor.overdracht { r.overdracht = na.overdracht }
         r.stopwatch = na.stopwatch; return r
     }
     static var demo: Gegevens {
@@ -101,6 +102,7 @@ extension Gegevens {
         d.verjaardagen = [Verjaardag(id: "1", naam: "Mama", dag: 3, maand: 4)]
         d.uitgaven = [Uitgave(id: "1", tekst: "Lunch", bedrag: 12.5, op: nu), Uitgave(id: "2", tekst: "Boodschappen", bedrag: 38.2, op: nu)]
         d.werk = [Item(id: "a", tekst: "Klant terugbellen", op: nu - uur, meld: true), Item(id: "b", tekst: "Offerte versturen", op: nu + uur, meld: true), Item(id: "c", tekst: "Rapport afmaken", op: nu + 26 * uur, meld: false), Item(id: "d", tekst: "Etalage opfrissen")]; d.werkt = nu - 2.5 * uur
+        d.openen[0].op = nu; d.openen[1].op = nu; d.overdracht = [Overdracht(id: "1", tekst: "Levering controleren", op: nu)]
         d.timers = [Wekker(id: "1", eind: nu + 594_000, duur: 600)]
         return d
     }

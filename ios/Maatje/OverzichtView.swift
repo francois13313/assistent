@@ -80,6 +80,7 @@ struct LijstView: View {
     @State private var metTijd = true
     @State private var melding = true
     @State private var bewerk: Item?
+    @State private var klokZin = ""
     @State private var geweigerd = false
     @Environment(\.openURL) private var open
     private var vraag: String { switch soort { case .herinneringen: "Waaraan?"; case .lijst: "Wat heb je nodig?"; case .notities: "Schrijf iets op"; case .verjaardagen: "Wie is er jarig?"; case .uitgaven: "Waarvoor?"; case .werk: "Welke taak?" } }
@@ -88,7 +89,7 @@ struct LijstView: View {
     var body: some View {
         List {
             Group {
-            if soort == .werk { uren }
+            if soort == .werk { winkel; uren }
             Section {
                 TextField(vraag, text: $nieuw).onSubmit(erbij).submitLabel(.done)
                 if soort == .uitgaven { TextField("Bedrag in euro", value: $bedrag, format: .number.locale(Date.nl)).keyboardType(.decimalPad) }
@@ -118,6 +119,14 @@ struct LijstView: View {
         .task { if soort == .werk { metTijd = false; geweigerd = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied } }
         .toolbar { Button("Zet terug", systemImage: "arrow.uturn.backward") { w.terug() } }
     }
+    private var winkel: some View {
+        Section("Winkel") {
+            NavigationLink { ChecklistView(naam: "Openen", lijst: $w.g.openen) } label: { stand("Openen", "sunrise.fill", w.g.openen) }
+            NavigationLink { ChecklistView(naam: "Sluiten", lijst: $w.g.sluiten) } label: { stand("Sluiten", "moon.fill", w.g.sluiten) }
+            NavigationLink { OverdrachtView() } label: { let n = w.g.overdracht.filter(\.nieuw).count; LabeledContent { Text(n == 0 ? "Niets nieuw" : "\(n) nieuw") } label: { Label("Overdracht", systemImage: "arrow.left.arrow.right") } }
+        }
+    }
+    private func stand(_ n: String, _ i: String, _ l: [Punt]) -> some View { LabeledContent { Text("\(l.filter(\.klaar).count) van \(l.count)").monospacedDigit() } label: { Label(n, systemImage: i) } }
     @ViewBuilder private var taken: some View {
         let nu = Date.now, morgen = Calendar.current.startOfDay(for: nu.addingTimeInterval(86_400)).ms
         let o = w.g.werk.filter { !$0.klaar }.sorted { ($0.op ?? .infinity) < ($1.op ?? .infinity) }
@@ -158,7 +167,8 @@ struct LijstView: View {
                 let c = Calendar(identifier: .iso8601), week = c.dateInterval(of: .weekOfYear, for: t.date)?.start ?? t.date
                 VStack(spacing: 14) {
                     HStack { teller("Vandaag", w.g.gewerkt(sinds: c.startOfDay(for: t.date))); teller("Deze week", w.g.gewerkt(sinds: week)) }
-                    Button { w.onthoud(); w.g.klok() } label: { Label(w.g.werkt > 0 ? "Klok uit" : "Klok in", systemImage: w.g.werkt > 0 ? "stop.fill" : "play.fill").frame(maxWidth: .infinity) }.buttonStyle(Vol())
+                    Button { Task { klokZin = await w.vraag(w.g.werkt > 0 ? "klok uit" : "klok in").tekst } } label: { Label(w.g.werkt > 0 ? "Klok uit" : "Klok in", systemImage: w.g.werkt > 0 ? "stop.fill" : "play.fill").frame(maxWidth: .infinity) }.buttonStyle(Vol())
+                    if !klokZin.isEmpty { Text(klokZin).font(.subheadline) }
                 }.padding(.vertical, 6)
             }
             ForEach(w.g.uren.prefix(14)) { u in HStack { rij(Date(ms: u.van).dagTekst, Date(ms: u.van).klok + " tot " + Date(ms: u.tot).klok); Spacer(); Text(((u.tot - u.van) / 1000).uurTekst).font(.headline).monospacedDigit() } }.onDelete { w.onthoud(); w.g.uren.remove(atOffsets: $0) }
@@ -198,5 +208,45 @@ struct TaakView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Bewaar") { klaar(taak); weg() }.disabled(taak.tekst.trimmingCharacters(in: .whitespaces).isEmpty) }
             }
         }.presentationDetents([.medium, .large])
+    }
+}
+
+/// Vaste lijst voor het openen of sluiten van de winkel; begint elke dag opnieuw.
+struct ChecklistView: View {
+    let naam: String
+    @Binding var lijst: [Punt]
+    @EnvironmentObject var w: Winkel
+    @State private var nieuw = ""
+    var body: some View {
+        List {
+            Group {
+                Section {
+                    ForEach($lijst) { $x in
+                        Button { w.onthoud(); x.op = x.klaar ? nil : Date.now.ms } label: { Label { Text(x.tekst).strikethrough(x.klaar).opacity(x.klaar ? 0.6 : 1) } icon: { Image(systemName: x.klaar ? "checkmark.circle.fill" : "circle").foregroundStyle(Color.accent) } }.foregroundStyle(Color.tekst)
+                    }.onDelete { w.onthoud(); lijst.remove(atOffsets: $0) }.onMove { lijst.move(fromOffsets: $0, toOffset: $1) }
+                } header: { ProgressView(value: Double(lijst.filter(\.klaar).count), total: Double(max(1, lijst.count))).tint(Color.kop).accessibilityLabel("\(lijst.filter(\.klaar).count) van \(lijst.count) klaar") } footer: { Text("Begint elke dag opnieuw. Veeg om te verwijderen, tik op Wijzig om te verplaatsen.") }
+                Section { TextField("Punt toevoegen", text: $nieuw).onSubmit(erbij); Button("Voeg toe", action: erbij).font(.headline).disabled(nieuw.trimmingCharacters(in: .whitespaces).isEmpty) }
+            }.listRowBackground(Color.vlak)
+        }.scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle(naam).navigationBarTitleDisplayMode(.inline).toolbar { EditButton() }
+    }
+    private func erbij() { let t = nieuw.trimmingCharacters(in: .whitespaces); if !t.isEmpty { w.onthoud(); lijst.append(Punt(id: nieuwId(), tekst: t)); nieuw = "" } }
+}
+
+struct OverdrachtView: View {
+    @EnvironmentObject var w: Winkel
+    @State private var nieuw = ""
+    private var tekst: String { "Overdracht\n" + w.g.overdracht.filter(\.nieuw).map { "- " + $0.tekst }.joined(separator: "\n") }
+    var body: some View {
+        List {
+            Group {
+                Section { TextField("Voor de volgende keer", text: $nieuw, axis: .vertical); Button("Voeg toe") { w.onthoud(); w.g.overdracht.insert(Overdracht(id: nieuwId(), tekst: nieuw, op: Date.now.ms), at: 0); nieuw = "" }.font(.headline).disabled(nieuw.trimmingCharacters(in: .whitespaces).isEmpty) } footer: { Text("Maatje leest dit voor als je inklokt.") }
+                Section {
+                    ForEach($w.g.overdracht) { $x in
+                        Button { w.onthoud(); x.gelezen = x.nieuw ? Date.now.ms : nil } label: { Label { VStack(alignment: .leading) { Text(x.tekst).opacity(x.nieuw ? 1 : 0.6); Text(Date(ms: x.op).dagTekst).font(.footnote).foregroundStyle(.secondary) } } icon: { Image(systemName: x.nieuw ? "circle" : "checkmark.circle.fill").foregroundStyle(Color.accent) } }.foregroundStyle(Color.tekst)
+                    }.onDelete { w.onthoud(); w.g.overdracht.remove(atOffsets: $0) }
+                }
+            }.listRowBackground(Color.vlak)
+        }.scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle("Overdracht").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ShareLink(item: tekst).disabled(!w.g.overdracht.contains(where: \.nieuw)) }
     }
 }

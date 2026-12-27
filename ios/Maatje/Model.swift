@@ -4,6 +4,12 @@ import Foundation
 struct Item: Codable, Identifiable, Equatable { var id: String; var tekst: String; var klaar = false; var op: Double?; var meld: Bool?
     var teLaat: Bool { !klaar && (op.map { $0 < Date.now.ms } ?? false) }
 }
+struct Punt: Codable, Identifiable, Equatable {
+    var id: String; var tekst: String; var op: Double?
+    /// Vandaag afgevinkt; morgen begint de lijst opnieuw.
+    var klaar: Bool { op.map { Calendar.current.isDateInToday(Date(ms: $0)) } ?? false }
+}
+struct Overdracht: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double; var gelezen: Double?; var nieuw: Bool { (gelezen ?? 0) == 0 } }
 struct Uren: Codable, Identifiable, Equatable { var id: String; var van: Double; var tot: Double }
 struct Notitie: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double }
 struct Herinnering: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double?; var herhaal: String? }
@@ -26,6 +32,9 @@ struct Gegevens: Codable, Equatable {
     var spreek = true, koppel = false
     var timers: [Wekker] = [], lijst: [Item] = [], notities: [Notitie] = [], herinneringen: [Herinnering] = []
     var werk: [Item] = [], uren: [Uren] = [], werkt: Double = 0, werkMeld = true
+    var openen = ["Lichten en muziek aan", "Kassa opstarten", "Winkel nakijken"].enumerated().map { Punt(id: "o\($0)", tekst: $1) }
+    var sluiten = ["Kassa afsluiten", "Lichten en muziek uit", "Alarm aan en deur op slot"].enumerated().map { Punt(id: "s\($0)", tekst: $1) }
+    var overdracht: [Overdracht] = []
     var uitgaven: [Uitgave] = [], verjaardagen: [Verjaardag] = []
     var stopwatch: Double = 0
     var auto: Plek?
