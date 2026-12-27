@@ -9,7 +9,8 @@ Maak in de app Opdrachten een opdracht met de naam van je assistent (standaard *
 
 1. **Dicteer tekst**, taal Nederlands.
 2. **URL-codering** (Engels: URL Encode) van de gedicteerde tekst.
-3. **Open URL's**: `https://jouw-adres/#q=` met de gecodeerde tekst er direct achter.
+3. **Tekst**: `https://jouw-adres/#q=` met de gecodeerde tekst er direct achter, zonder spatie of nieuwe regel.
+4. **Open URL's**, met als invoer alleen de variabele **Tekst**.
 
 Zeg "Hé Siri, Maatje" en spreek je commando in. In de app staat bij Instellingen het juiste adres om te kopiëren.
 
