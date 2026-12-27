@@ -50,6 +50,22 @@ t('vertaal goede reis naar het Frans', url(/tl=fr&text=goede%20reis/)); t('apoth
 t('bel 112', url(/^tel:112$/)); t('wat is mijn wificode', zegt(/geen notitie/));
 { const d = nieuw(); verwerk('noteer dat de sleutel bij oma ligt', d, nu); assert.match(verwerk('waar ligt de sleutel', d, nu).say, /bij oma/); }
 { const b = require('./brein.js'); assert.equal(b.naar(+new Date(2026, 11, 20, 8), 'dag', +nu), +new Date(2026, 11, 27, 8)); }
+{ const d = {...nieuw(), native: true, adresboek: [{naam: 'Jan', nummer: '0470 11 22 33'}]};
+  assert.deepEqual(verwerk('zet tandarts morgen om 15 uur in mijn agenda', d, nu).afspraak, {titel: 'Tandarts', op: +new Date(2026, 11, 27, 15)});
+  assert.deepEqual(verwerk('wat staat er morgen in mijn agenda', d, nu).agenda, {van: +new Date(2026, 11, 27), tot: +new Date(2026, 11, 28), naam: 'morgen'});
+  assert.equal(verwerk('bel jan', d, nu).url, 'tel:0470112233'); }
+{ const n = z => verwerk(z, {...nieuw(), native: true}, nu), a = (z, w) => assert.deepEqual(n(z).apparaat, w, z);
+  a('zet de zaklamp aan', {wat: 'zaklamp', getal: 1}); a('doe de zaklamp uit', {wat: 'zaklamp', getal: 0}); a('zet het volume op 50 procent', {wat: 'volume', getal: .5}); a('zet het scherm feller', {wat: 'helderheid', stap: .15});
+  a('harder', {wat: 'volume', stap: .15}); a('pauzeer de muziek', {wat: 'pauze'}); a('speel verder', {wat: 'speel'}); a('volgend nummer', {wat: 'volgende'}); a('vorig nummer', {wat: 'vorige'}); a('hoeveel batterij heb ik nog', {wat: 'batterij'}); a('typ ik ben er zo', {wat: 'kopieer', tekst: 'Ik ben er zo'});
+  assert.match(n('zet wifi uit').url, /name=Wifi%20uit&x-success=maatje/); assert.match(n('schakel niet storen in').url, /name=Niet%20storen%20aan/);
+  assert.match(n('speel Stromae').url, /term=Stromae/); assert.equal(n('stop de timer').say, 'Er loopt geen timer.'); assert.equal(n('zet melk op mijn lijst').say, 'Melk staat op je lijst.'); assert.match(n('facetime mama').url || n('facetime mama').say, /facetime:\/\/\+32/); assert.equal(n('stop de stopwatch').say, 'De stopwatch loopt niet.'); }
+t('zet bluetooth uit', url(/run-shortcut\?name=Bluetooth%20uit$/)); t('open snapchat', url(/^snapchat/));
+t('zet rapport afmaken op mijn werklijst', (r, d) => { assert.equal(d.werk[0].tekst, 'Rapport afmaken'); assert.equal(d.lijst.length, 0); });
+t('voeg offerte toe aan werk', (r, d) => assert.equal(d.werk[0].tekst, 'Offerte')); t('werktaak: klant bellen', (r, d) => assert.equal(d.werk[0].tekst, 'Klant bellen'));
+t('wat moet ik doen voor het werk', zegt(/geen open/)); t('klok uit', zegt(/niet ingeklokt/)); t('zet melk op mijn lijst', (r, d) => { assert.equal(d.lijst.length, 1); assert.equal(d.werk.length, 0); });
+t('zet vergadering op het werk morgen om 15 uur in mijn agenda', r => assert.match(r.ics, /20261227T150000/));
+{ const d = nieuw(), l = new Date(+nu + 90 * 60000); verwerk('ik begin met werken', d, nu); assert.match(verwerk('hoeveel heb ik vandaag gewerkt', d, l).say, /1 uur en 30 minuten/); assert.match(verwerk('ik stop met werken', d, l).say, /1 uur en 30 minuten/); assert.equal(d.uren.length, 1); assert.equal(d.werkt, 0); assert.match(verwerk('hoeveel heb ik deze week gewerkt', d, l).say, /deze week 1 uur/);
+  verwerk('werktaak rapport', d, l); assert.match(verwerk('vink rapport af', d, l).say, /afgevinkt/); assert.equal(d.werk[0].klaar, true); }
 t('welterusten', url(/name=Slaap/)); t('blabla', zegt(/ken ik niet/));
 assert.equal(reken('2+3*4'), 14); assert.equal(reken('(2+3)*4'), 20); assert.equal(reken('1.000 plus 1'), 1001);
 global.fetch = async u => ({ok: true, json: async () => /geocoding/.test(u) ? {results:[{name:'Gent',timezone:'America/New_York',latitude:51,longitude:3.7}]} : /frankfurter/.test(u) ? {rates:{EUR:.9}} : /sunrise/.test(u) ? {daily:{sunrise:['2026-12-26T08:45'],sunset:['2026-12-26T16:41']}} : /wikipedia/.test(u) ? {query:{pages:{1:{title:'Stromae',extract:'Stromae is een zanger.'}}}} : {current:{temperature_2m:6.4,weather_code:3},daily:{weather_code:[3,61],temperature_2m_max:[8,7],temperature_2m_min:[2,1],precipitation_probability_max:[10,80]}}});

@@ -111,6 +111,7 @@ const APPS = {
   tiktok: 'tiktok://', telegram: 'tg://', gmail: 'googlegmail://', 'google maps': 'comgooglemaps://', waze: 'waze://', mail: 'message://', agenda: 'calshow://', kalender: 'calshow://',
   herinneringen: 'x-apple-reminderkit://', notities: 'mobilenotes://', muziek: 'music://', "foto's": 'photos-redirect://', fotos: 'photos-redirect://', kaarten: 'maps://',
   berichten: 'sms://', telefoon: 'tel://', opdrachten: 'shortcuts://', bestanden: 'shareddocuments://', podcasts: 'podcasts://', 'app store': 'itms-apps://',
+  snapchat: 'snapchat://', x: 'twitter://', twitter: 'twitter://', signal: 'sgnl://', discord: 'discord://', pinterest: 'pinterest://', linkedin: 'linkedin://', reddit: 'reddit://', twitch: 'twitch://', shazam: 'shazam://', chrome: 'googlechromes://', outlook: 'ms-outlook://', teams: 'msteams://', zoom: 'zoomus://', uber: 'uber://', 'prime video': 'aiv://', gezondheid: 'x-apple-health://', wallet: 'shoebox://', boeken: 'ibooks://', facetime: 'facetime://', dictafoon: 'voicememos://', 'google drive': 'googledrive://', chatgpt: 'chatgpt://', instellingen: 'app-settings:',
   google: 'https://www.google.com', vinted: 'https://www.vinted.be', nieuws: 'https://www.vrt.be/vrtnws/nl/', wikipedia: 'https://nl.wikipedia.org', claude: 'https://claude.ai'
 };
 const MOPPEN = ['Het is groen en het rolt van een berg. Een skiwi.', 'Waarom nam de klok ontslag? Er zat geen toekomst in, alleen maar tijd.', 'Wat zegt een nul tegen een acht? Mooie riem.'];
@@ -168,6 +169,7 @@ async function overzicht(data, nu) {
   z.push(h.length ? 'Vandaag: ' + opsom(h.map(h => `${h.tekst} om ${klok(new Date(h.op))}`)) + '.' : 'Je hebt vandaag geen herinneringen meer.');
   const j = data.verjaardagen.filter(v => dagenTot(volgende(v.dag, v.maand, nu), nu) === 0); if (j.length) z.push(`${opsom(j.map(v => v.naam))} ${j.length > 1 ? 'zijn' : 'is'} jarig!`);
   const b = data.lijst.filter(i => !i.klaar).length; if (b) z.push(`Er ${b === 1 ? 'staat 1 ding' : `staan ${b} dingen`} op je boodschappenlijst.`);
+  const t = (data.werk || []).filter(i => !i.klaar).length; if (t) z.push(`Voor je werk ${t === 1 ? 'staat er 1 taak' : `staan er ${t} taken`} open.`);
   return {say: z.join(' ')};
 }
 // Eenheden: [groep, factor]
@@ -186,6 +188,74 @@ function reknOm(n, a, b) {
 const FEEST = {kerst: [25, 11], kerstmis: [25, 11], nieuwjaar: [1, 0], oudjaar: [31, 11], valentijn: [14, 1], sinterklaas: [6, 11], halloween: [31, 9], koningsdag: [27, 3], 'de nationale feestdag': [21, 6]};
 const TAAL = {frans: 'fr', engels: 'en', duits: 'de', spaans: 'es', italiaans: 'it', portugees: 'pt', turks: 'tr', arabisch: 'ar', pools: 'pl', nederlands: 'nl', grieks: 'el', japans: 'ja', chinees: 'zh-CN', roemeens: 'ro', oekraïens: 'uk'};
 const inNota = (q, data) => { const w = q.toLowerCase().split(/[^\p{L}\d]+/u).filter(x => x.length > 2 && !/^(mijn|een|het|van|voor|over)$/.test(x)); return w.length ? data.notities.filter(n => w.every(x => n.tekst.toLowerCase().replace(/[-\s]/g, '').includes(x) || n.tekst.toLowerCase().includes(x))) : []; };
+
+// Schakelaars die iOS alleen via Opdrachten toelaat: "zet wifi uit" start de opdracht "Wifi uit".
+const SCHAKEL = {wifi: 'Wifi', 'wi-fi': 'Wifi', bluetooth: 'Bluetooth', 'niet storen': 'Niet storen', vliegtuigmodus: 'Vliegtuigmodus', vliegtuigstand: 'Vliegtuigmodus', energiebesparing: 'Energiebesparing', spaarstand: 'Energiebesparing', energiebesparingsmodus: 'Energiebesparing',
+  'mobiele data': 'Mobiele data', hotspot: 'Hotspot', 'donkere modus': 'Donkere modus', 'stille modus': 'Stille modus', slaapfocus: 'Slaapfocus', werkfocus: 'Werkfocus', rotatievergrendeling: 'Rotatievergrendeling', lampen: 'Lampen', licht: 'Lampen', lichten: 'Lampen'};
+const start = (naam, data) => data.native ? `shortcuts://x-callback-url/run-shortcut?name=${enc(naam)}&x-success=${enc('maatje://')}&x-cancel=${enc('maatje://')}&x-error=${enc('maatje://')}` : opdracht(naam);
+function bediening(z, l, data) {
+  let m;
+  const aan = /\b(aan|in)$|^activeer|^schakel .* in\b/.test(l), uit = /\b(uit|af)$|^deactiveer/.test(l);
+  if (aan || uit) {
+    const w = net(l.replace(/^(?:zet|doe|schakel|maak|activeer|deactiveer)\s+/, '').replace(/^(?:de|het|mijn)\s+/, '').replace(/\s+(?:aan|uit|in|af)$/, ''));
+    if (data.native && /^(zaklamp|zaklantaarn|lampje)$/.test(w)) return {say: `Zaklamp ${uit ? 'uit' : 'aan'}.`, apparaat: {wat: 'zaklamp', getal: uit ? 0 : 1}};
+    if (SCHAKEL[w]) { const n = `${SCHAKEL[w]} ${uit ? 'uit' : 'aan'}`; return {say: `Ik start "${n}".`, url: start(n, data), label: n}; }
+  }
+  if (!data.native) return null;
+  if ((m = l.match(/\b(volume|geluid|helderheid|scherm)\b/)) && !/^open/.test(l)) {
+    const wat = /volume|geluid/.test(m[1]) ? 'volume' : 'helderheid', n = l.match(/(\d{1,3})\s*(?:procent|%)?$/);
+    const g = n ? Math.min(100, +n[1]) : /maxim|voluit/.test(l) ? 100 : /minim/.test(l) || (wat === 'volume' && /\b(uit|af)$/.test(l)) ? 0 : /\bhalf|helft/.test(l) ? 50 : null;
+    if (g !== null) return {say: `${groot(wat)} op ${g} procent.`, apparaat: {wat, getal: g / 100}};
+    if (/hoger|harder|luider|omhoog|feller|meer/.test(l)) return {say: `${groot(wat)} omhoog.`, apparaat: {wat, stap: .15}};
+    if (/lager|zachter|stiller|omlaag|donkerder|minder/.test(l)) return {say: `${groot(wat)} omlaag.`, apparaat: {wat, stap: -.15}};
+  }
+  if (/^(?:harder|luider)$/.test(l)) return {say: 'Volume omhoog.', apparaat: {wat: 'volume', stap: .15}};
+  if (/^(?:zachter|stiller)$/.test(l)) return {say: 'Volume omlaag.', apparaat: {wat: 'volume', stap: -.15}};
+  if (/^(?:pauze|pauzeer|stop)(?: (?:de |het )?(?:muziek|liedje|nummer))?$/.test(l)) return {say: 'Muziek gepauzeerd.', apparaat: {wat: 'pauze'}};
+  if (/^(?:speel|ga) (?:maar )?(?:verder|door)$|^hervat(?: de muziek)?$|^(?:speel|start) (?:de )?muziek(?: af)?$/.test(l)) return {say: 'Muziek speelt.', apparaat: {wat: 'speel'}};
+  if (/(?:volgende?|sla .* over).*(?:nummer|liedje)?$/.test(l) && /nummer|liedje|^volgende?$/.test(l)) return {say: 'Volgend nummer.', apparaat: {wat: 'volgende'}};
+  if (/vorige? (?:nummer|liedje)/.test(l)) return {say: 'Vorig nummer.', apparaat: {wat: 'vorige'}};
+  if (/(?:welk|wat voor) (?:nummer|liedje) (?:is|speelt)/.test(l)) return {say: 'Ik kijk.', apparaat: {wat: 'nummer'}};
+  if (/batterij|accu\b/.test(l)) return {say: 'Ik kijk.', apparaat: {wat: 'batterij'}};
+  if (/opslag|geheugen vrij|vrije ruimte/.test(l)) return {say: 'Ik kijk.', apparaat: {wat: 'opslag'}};
+  if (/klembord/.test(l)) return {say: 'Ik kijk.', apparaat: {wat: 'klembord'}};
+  if (m = z.match(/^(?:kopieer|typ|tik)\s+(.+)$/i)) return {say: 'Gekopieerd. Houd je vinger in een tekstveld en kies Plak.', apparaat: {wat: 'kopieer', tekst: groot(m[1])}};
+  return null;
+}
+
+// Werk: een takenlijst en in- en uitklokken
+function gewerkt(data, van, nu) {
+  const blok = [...data.uren, ...(data.werkt ? [{van: data.werkt, tot: +nu}] : [])];
+  return Math.round(blok.reduce((s, u) => s + Math.max(0, u.tot - Math.max(u.van, van)), 0) / 60000) * 60;
+}
+function werk(z, l, data, nu) {
+  data.werk ??= []; data.uren ??= []; data.werkt ??= 0;
+  let m;
+  const LW = "(?:mijn |de )?(?:werklijst(?:je)?|werktaken|takenlijst(?: van (?:het )?werk)?|lijst (?:van|voor) (?:het )?werk|werk)";
+  if (/^(?:ik begin (?:nu )?(?:met werken|te werken|aan mijn werk)|ik start met werken|start (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?in|inklokken)$/.test(l)) {
+    if (data.werkt) return {say: `Je bent al ingeklokt sinds ${klok(new Date(data.werkt))}.`};
+    data.werkt = +nu; return {say: `Ingeklokt om ${klok(nu)}. Werk ze!`};
+  }
+  if (/^(?:ik (?:stop|ben klaar) met (?:werken|mijn werk)|stop (?:mijn )?werk(?:dag)?|(?:ik )?klok (?:me )?uit|uitklokken)$/.test(l)) {
+    if (!data.werkt) return {say: 'Je bent niet ingeklokt.'};
+    const s = Math.round((nu - data.werkt) / 60000) * 60; data.uren.unshift({id: id(), van: data.werkt, tot: +nu}); data.werkt = 0;
+    return {say: `Uitgeklokt om ${klok(nu)}. Je werkte ${duurTekst(s) || 'minder dan een minuut'}.`};
+  }
+  if (/gewerkt|werkuren/.test(l)) {
+    const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()); let p = 'vandaag';
+    if (/week/.test(l)) { p = 'deze week'; d.setDate(d.getDate() - (d.getDay() + 6) % 7); } else if (/maand/.test(l)) { p = 'deze maand'; d.setDate(1); }
+    const s = gewerkt(data, +d, nu); return {say: s ? `Je werkte ${p} ${duurTekst(s)}.` : `Je hebt ${p} nog geen werkuren.`};
+  }
+  if ((m = z.match(new RegExp(`^(?:zet|voeg|schrijf)\\s+(.+?)\\s+(?:toe\\s+)?(?:op|aan|bij)\\s+${LW}(?:\\s+toe)?$`, 'i'))) || (m = z.match(/^(?:nieuwe )?(?:werktaak|taak voor (?:het )?werk)[\s:]+(.+)$/i))) {
+    data.werk.push({id: id(), tekst: groot(m[1]), klaar: false}); return {say: `${groot(m[1])} staat bij je werk.`};
+  }
+  if ((m = z.match(/^(?:vink|streep)\s+(.+?)\s+af$/i)) || (m = z.match(/^(?:ik ben )?klaar met\s+(.+)$/i))) {
+    const t = [...data.werk, ...data.lijst].find(t => !t.klaar && t.tekst.toLowerCase() === m[1].toLowerCase()) || data.werk.find(t => !t.klaar && t.tekst.toLowerCase().includes(m[1].toLowerCase()));
+    if (!t) return {say: `Ik vind ${m[1]} niet op je lijsten.`}; t.klaar = true; return {say: `${t.tekst} is afgevinkt.`};
+  }
+  if (/werklijst|werktaken|taken/.test(l) || /^wat (?:moet|staat|is|heb).*\bwerk\b/.test(l)) { const o = data.werk.filter(t => !t.klaar).map(t => t.tekst); return {say: o.length ? `Voor je werk: ${opsom(o)}.` : 'Je hebt geen open werktaken.'}; }
+  return null;
+}
 
 // De extra's: geeft null als de zin er niet bij hoort
 function extra(z, l, data, nu) {
@@ -266,6 +336,8 @@ function verwerk(ruw, data, nu = new Date()) {
   if (/dobbelsteen|dobbel/.test(l)) return {say: `Je gooit ${1 + Math.floor(Math.random() * 6)}.`};
   if (/^(ongedaan maken|maak (?:dat )?ongedaan|herstel)$/.test(l)) return {undo: true};
 
+  const b0 = bediening(z, l, data); if (b0) return b0;
+  const w0 = werk(z, l, data, nu); if (w0) return w0;
   const x0 = extra(z, l, data, nu); if (x0) return x0;
 
   // Timers
@@ -286,7 +358,15 @@ function verwerk(ruw, data, nu = new Date()) {
     const x = moment(z, nu);
     const titel = net(x.rest.replace(/^(?:zet|plan|maak|voeg)\s+/i, '').replace(/\b(?:toe\s+)?(?:in|aan)\s+(?:mijn|de)\s+(?:agenda|kalender)(?:\s+toe)?\b/i, '').replace(/^(?:een\s+)?(?:nieuwe\s+)?afspraak\b\s*(?:voor\s+|met\s+(?=$))?/i, '').replace(/\s+toe$/i, '')) || 'Afspraak';
     if (!x.when) return {say: 'Wanneer? Zeg bijvoorbeeld "zet tandarts morgen om 15 uur in mijn agenda".'};
+    if (data.native) return {say: `${groot(titel)} staat in je agenda, ${wanneer(x.when, nu)}.`, afspraak: {titel: groot(titel), op: +x.when}};
     return {say: `${groot(titel)}, ${wanneer(x.when, nu)}. Tik op de knop om het in je agenda te zetten.`, ics: ics(groot(titel), x.when), label: 'Zet in agenda'};
+  }
+  if (data.native && /\b(agenda|afspraken)\b/.test(l) && !/^open\b/.test(l)) {
+    const van = new Date(nu), tot = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 1); let naam = 'vandaag';
+    const over = /overmorgen/.test(l) ? 2 : /morgen/.test(l) ? 1 : 0;
+    if (over) { naam = over === 2 ? 'overmorgen' : 'morgen'; van.setDate(van.getDate() + over); van.setHours(0, 0, 0, 0); tot.setDate(tot.getDate() + over); }
+    else if (/week/.test(l)) { naam = 'de komende zeven dagen'; tot.setDate(tot.getDate() + 6); }
+    return {say: 'Ik kijk in je agenda.', agenda: {van: +van, tot: +tot, naam}};
   }
   if (/\b(agenda|afspraken)\b/.test(l) && !/^open\b/.test(l)) return data.koppel ? {say: 'Ik vraag je agenda op.', url: opdracht('Assistent agenda'), label: 'Lees mijn agenda voor'} : {say: 'Je agenda kan ik openen. Voorlezen lukt zodra je de koppeling met Opdrachten hebt gemaakt, zie Instellingen.', url: APPS.agenda, label: 'Open agenda'};
 
@@ -323,9 +403,10 @@ function verwerk(ruw, data, nu = new Date()) {
   if (/\b(notities|nota's)\b/.test(l) && !/^open\b/.test(l)) return {say: data.notities.length ? 'Je laatste notities: ' + data.notities.slice(0, 3).map(n => n.tekst).join('. ') + '.' : 'Je hebt nog geen notities.'};
 
   // Bellen en berichten
-  const nr = w => { const c = data.contacten.find(c => c.naam.toLowerCase() === w.toLowerCase()); return c ? c.nummer : /^[+\d][\d\s/.-]+$/.test(w) ? w : null; };
-  const geen = w => ({say: `Ik ken geen nummer van ${w}. Voeg het toe bij Instellingen.`});
+  const nr = w => { const c = [...data.contacten, ...(data.adresboek || [])].find(c => c.naam.toLowerCase() === w.toLowerCase()); return c ? c.nummer : /^[+\d][\d\s/.-]+$/.test(w) ? w : null; };
+  const geen = w => data.native ? {say: `Ik vind geen nummer van ${w} in je contacten.`} : ({say: `Ik ken geen nummer van ${w}. Voeg het toe bij Instellingen.`});
   if (m = z.match(/^bel(?:\s+naar)?\s+(.+)$/i)) { const n = nr(m[1]); return n ? {say: `Ik bel ${m[1]}.`, url: 'tel:' + n.replace(/[^\d+]/g, ''), label: `Bel ${m[1]}`} : geen(m[1]); }
+  if (m = z.match(/^(?:facetime|videobel)(?:\s+(?:met|naar))?\s+(.+)$/i)) { const n = nr(m[1]); return n ? {say: `Ik bel ${m[1]} met FaceTime.`, url: 'facetime://' + n.replace(/[^\d+]/g, ''), label: `FaceTime ${m[1]}`} : geen(m[1]); }
   if (m = z.match(/^(?:stuur|verstuur)\s+(?:een\s+)?(sms|bericht|berichtje|whatsapp)(?:je)?\s+(?:naar|aan)\s+(.+?)(?:\s*:\s*|\s+dat\s+|\s+met\s+|$)(.*)$/i)) {
     const n = nr(m[2]); if (!n) return geen(m[2]);
     const wa = /whatsapp/i.test(m[1]), k = n.replace(/[^\d+]/g, '');
@@ -359,6 +440,6 @@ function verwerk(ruw, data, nu = new Date()) {
   return {say: 'Dat commando ken ik niet.', url: zoek(z), label: 'Zoek op het web'};
 }
 const naar = (op, her, nu) => { const d = new Date(op); do d.setDate(d.getDate() + (her === 'week' ? 7 : 1)); while (d <= nu); return +d; };
-const api = {naar, euro, over, dagenTot, volgende, verwerk, moment, duur, duurTekst, reken, wanneer, opdracht, id};
+const api = {gewerkt, naar, euro, over, dagenTot, volgende, verwerk, moment, duur, duurTekst, reken, wanneer, opdracht, id};
 if (typeof module !== 'undefined') module.exports = api; else root.Brein = api;
 })(this);
