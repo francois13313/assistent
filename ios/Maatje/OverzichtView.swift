@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 enum Soort: String, CaseIterable, Identifiable {
     case herinneringen = "Herinneringen", lijst = "Boodschappen", notities = "Notities", verjaardagen = "Verjaardagen", uitgaven = "Uitgaven", werk = "Werk"
@@ -49,12 +50,15 @@ struct OverzichtView: View {
         }.frame(maxWidth: .infinity, alignment: .leading).padding(20).background(Color.kaart, in: .rect(cornerRadius: 26)).foregroundStyle(.white)
     }
     private var werkKaart: some View {
-        let open = w.g.werk.filter { !$0.klaar }
+        let open = w.g.werk.filter { !$0.klaar }.sorted { ($0.op ?? .infinity) < ($1.op ?? .infinity) }, laat = open.filter(\.teLaat).count
         return VStack(alignment: .leading, spacing: 10) {
             HStack { Label("Werk", systemImage: Soort.werk.icoon).font(.headline); Spacer(); Text(w.g.werkt > 0 ? "Ingeklokt sinds \(Date(ms: w.g.werkt).klok)" : "Niet ingeklokt").font(.footnote.weight(.semibold)); Image(systemName: "chevron.right") }
             if open.isEmpty { Text("Geen open taken").opacity(0.9) }
-            ForEach(open.prefix(2)) { Text($0.tekst).font(.body.weight(.semibold)).lineLimit(1) }
-            if open.count > 2 { Text("en nog \(open.count - 2)").font(.footnote) }
+            if laat > 0 { Text(laat == 1 ? "1 taak te laat" : "\(laat) taken te laat").font(.footnote.weight(.bold)).foregroundStyle(Color.inkt).padding(.horizontal, 10).padding(.vertical, 5).background(.white, in: .capsule) }
+            ForEach(open.prefix(3)) { t in
+                HStack(alignment: .firstTextBaseline) { Text(t.tekst).font(.body.weight(.semibold)).lineLimit(1); Spacer(); if let op = t.op { Text(Date(ms: op).dagTekst + " " + Date(ms: op).klok).font(.footnote).monospacedDigit() } }
+            }
+            if open.count > 3 { Text("en nog \(open.count - 3)").font(.footnote) }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(20).background(Color.kop, in: .rect(cornerRadius: 26)).foregroundStyle(Color.opKop)
     }
     private func kaart(_ s: Soort) -> some View {
@@ -74,6 +78,10 @@ struct LijstView: View {
     @State private var bedrag: Double?
     @State private var dag = Date.now
     @State private var metTijd = true
+    @State private var melding = true
+    @State private var bewerk: Item?
+    @State private var geweigerd = false
+    @Environment(\.openURL) private var open
     private var vraag: String { switch soort { case .herinneringen: "Waaraan?"; case .lijst: "Wat heb je nodig?"; case .notities: "Schrijf iets op"; case .verjaardagen: "Wie is er jarig?"; case .uitgaven: "Waarvoor?"; case .werk: "Welke taak?" } }
     private var magErbij: Bool { !nieuw.trimmingCharacters(in: .whitespaces).isEmpty && (soort != .uitgaven || bedrag != nil) }
 
@@ -86,12 +94,14 @@ struct LijstView: View {
                 if soort == .uitgaven { TextField("Bedrag in euro", value: $bedrag, format: .number.locale(Date.nl)).keyboardType(.decimalPad) }
                 if soort == .verjaardagen { DatePicker("Datum", selection: $dag, displayedComponents: .date) }
                 if soort == .herinneringen { Toggle("Op een tijdstip", isOn: $metTijd); if metTijd { DatePicker("Wanneer", selection: $dag, in: Date.now...) } }
+                if soort == .werk { Toggle("Op een tijdstip", isOn: $metTijd); if metTijd { DatePicker("Wanneer", selection: $dag, in: Date.now...); Toggle("Geef een melding", isOn: $melding) } }
                 Button("Voeg toe", action: erbij).font(.headline).disabled(!magErbij)
             }
+            if soort == .werk { taken }
             Section {
                 switch soort {
                 case .lijst: vinkjes($w.g.lijst)
-                case .werk: vinkjes($w.g.werk)
+                case .werk: EmptyView()
                 case .herinneringen:
                     ForEach(w.g.herinneringen) { h in rij(h.tekst, h.op.map { Date(ms: $0).dagTekst + " om " + Date(ms: $0).klok + (h.herhaal.map { ", elke \($0)" } ?? "") + ($0 < Date.now.ms ? ", geweest" : "") }) }.onDelete { w.onthoud(); w.g.herinneringen.remove(atOffsets: $0) }
                 case .notities: ForEach($w.g.notities) { $n in TextField("Notitie", text: $n.tekst, axis: .vertical) }.onDelete { w.onthoud(); w.g.notities.remove(atOffsets: $0) }
@@ -104,8 +114,39 @@ struct LijstView: View {
             }.listRowBackground(Color.vlak)
         }
         .scrollContentBackground(.hidden).background(Color.grond.ignoresSafeArea()).navigationTitle(soort.rawValue).navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $bewerk) { TaakView(taak: $0) { t in if let i = w.g.werk.firstIndex(where: { $0.id == t.id }) { w.onthoud(); w.g.werk[i] = t } } }
+        .task { if soort == .werk { metTijd = false; geweigerd = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied } }
         .toolbar { Button("Zet terug", systemImage: "arrow.uturn.backward") { w.terug() } }
     }
+    @ViewBuilder private var taken: some View {
+        let nu = Date.now, morgen = Calendar.current.startOfDay(for: nu.addingTimeInterval(86_400)).ms
+        let o = w.g.werk.filter { !$0.klaar }.sorted { ($0.op ?? .infinity) < ($1.op ?? .infinity) }
+        if geweigerd { Section { Text("Meldingen staan uit voor Maatje."); Button("Open Instellingen") { if let u = URL(string: UIApplication.openSettingsURLString) { open(u) } } } }
+        groep("Te laat", o.filter(\.teLaat), laat: true)
+        groep("Vandaag", o.filter { !$0.teLaat && ($0.op ?? .infinity) < morgen })
+        groep("Later", o.filter { ($0.op ?? 0) >= morgen })
+        groep("Zonder tijdstip", o.filter { $0.op == nil })
+        groep("Klaar", w.g.werk.filter(\.klaar))
+    }
+    @ViewBuilder private func groep(_ naam: String, _ t: [Item], laat: Bool = false) -> some View {
+        if !t.isEmpty {
+            Section {
+                ForEach(t) { x in
+                    HStack(spacing: 12) {
+                        Button { zet(x) { $0.klaar.toggle() } } label: { Image(systemName: x.klaar ? "checkmark.circle.fill" : "circle").font(.title2).foregroundStyle(Color.accent).frame(width: 32, height: 44) }.accessibilityLabel(x.klaar ? "Niet klaar" : "Vink af")
+                        Button { bewerk = x } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(x.tekst).font(.body.weight(.semibold)).strikethrough(x.klaar).foregroundStyle(Color.tekst)
+                                if let op = x.op { Text(Date(ms: op).dagTekst + " om " + Date(ms: op).klok).font(.subheadline).foregroundStyle(laat ? Color.accent : .secondary) }
+                            }.frame(maxWidth: .infinity, alignment: .leading).opacity(x.klaar ? 0.6 : 1)
+                        }
+                        if x.op != nil, !x.klaar { Button { zet(x) { $0.meld = !($0.meld ?? false) } } label: { Image(systemName: x.meld == true ? "bell.fill" : "bell.slash").foregroundStyle(x.meld == true ? Color.accent : .secondary).frame(width: 44, height: 44) }.accessibilityLabel(x.meld == true ? "Melding aan" : "Melding uit") }
+                    }.buttonStyle(.borderless)
+                }.onDelete { r in let weg = r.map { t[$0].id }; w.onthoud(); w.g.werk.removeAll { weg.contains($0.id) } }
+            } header: { Text("\(naam) (\(t.count))").font(.headline).foregroundStyle(laat ? Color.accent : Color.tekst).textCase(nil) }
+        }
+    }
+    private func zet(_ x: Item, _ f: (inout Item) -> Void) { if let i = w.g.werk.firstIndex(where: { $0.id == x.id }) { w.onthoud(); f(&w.g.werk[i]) } }
     private func vinkjes(_ b: Binding<[Item]>) -> some View {
         ForEach(b) { $x in
             Button { w.onthoud(); x.klaar.toggle() } label: { Label { Text(x.tekst).strikethrough(x.klaar).opacity(x.klaar ? 0.6 : 1) } icon: { Image(systemName: x.klaar ? "checkmark.circle.fill" : "circle").foregroundStyle(Color.accent) } }.foregroundStyle(Color.tekst)
@@ -130,12 +171,32 @@ struct LijstView: View {
         let t = nieuw.trimmingCharacters(in: .whitespaces), c = Calendar.current; w.onthoud()
         switch soort {
         case .lijst: w.g.lijst.append(Item(id: nieuwId(), tekst: t))
-        case .werk: w.g.werk.append(Item(id: nieuwId(), tekst: t))
+        case .werk: w.g.werk.append(Item(id: nieuwId(), tekst: t, op: metTijd ? dag.ms : nil, meld: metTijd ? melding : nil))
         case .notities: w.g.notities.insert(Notitie(id: nieuwId(), tekst: t, op: Date.now.ms), at: 0)
         case .herinneringen: w.g.herinneringen.append(Herinnering(id: nieuwId(), tekst: t, op: metTijd ? dag.ms : nil))
         case .verjaardagen: w.g.verjaardagen.append(Verjaardag(id: nieuwId(), naam: t, dag: c.component(.day, from: dag), maand: c.component(.month, from: dag) - 1))
         case .uitgaven: w.g.uitgaven.insert(Uitgave(id: nieuwId(), tekst: t, bedrag: bedrag ?? 0, op: Date.now.ms), at: 0)
         }
         nieuw = ""; bedrag = nil
+    }
+}
+
+struct TaakView: View {
+    @State var taak: Item
+    var klaar: (Item) -> Void
+    @Environment(\.dismiss) private var weg
+    private var tijd: Binding<Date> { Binding { taak.op.map { Date(ms: $0) } ?? .now.addingTimeInterval(3600) } set: { taak.op = $0.ms } }
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Taak", text: $taak.tekst, axis: .vertical)
+                Toggle("Op een tijdstip", isOn: Binding { taak.op != nil } set: { taak.op = $0 ? Date.now.addingTimeInterval(3600).ms : nil; taak.meld = $0 ? true : nil })
+                if taak.op != nil { DatePicker("Wanneer", selection: tijd); Toggle("Geef een melding", isOn: Binding { taak.meld ?? false } set: { taak.meld = $0 }) }
+            }.navigationTitle("Werktaak").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuleer") { weg() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Bewaar") { klaar(taak); weg() }.disabled(taak.tekst.trimmingCharacters(in: .whitespaces).isEmpty) }
+            }
+        }.presentationDetents([.medium, .large])
     }
 }

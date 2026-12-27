@@ -3,6 +3,7 @@ import SwiftUI
 @main struct MaatjeApp: App {
     @StateObject private var w = Winkel.deel
     @State private var tab = ProcessInfo.processInfo.arguments.firstIndex(of: "-tab").flatMap { Int(ProcessInfo.processInfo.arguments[$0 + 1]) } ?? 0
+    init() { Melder.deel.begin() }
     @Environment(\.scenePhase) private var fase
     var body: some Scene {
         WindowGroup {

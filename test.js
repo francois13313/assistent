@@ -66,6 +66,14 @@ t('wat moet ik doen voor het werk', zegt(/geen open/)); t('klok uit', zegt(/niet
 t('zet vergadering op het werk morgen om 15 uur in mijn agenda', r => assert.match(r.ics, /20261227T150000/));
 { const d = nieuw(), l = new Date(+nu + 90 * 60000); verwerk('ik begin met werken', d, nu); assert.match(verwerk('hoeveel heb ik vandaag gewerkt', d, l).say, /1 uur en 30 minuten/); assert.match(verwerk('ik stop met werken', d, l).say, /1 uur en 30 minuten/); assert.equal(d.uren.length, 1); assert.equal(d.werkt, 0); assert.match(verwerk('hoeveel heb ik deze week gewerkt', d, l).say, /deze week 1 uur/);
   verwerk('werktaak rapport', d, l); assert.match(verwerk('vink rapport af', d, l).say, /afgevinkt/); assert.equal(d.werk[0].klaar, true); }
+t('herinner me morgen om 10 uur voor het werk aan de offerte', (r, d) => { assert.equal(d.werk[0].tekst, 'De offerte'); assert.equal(d.werk[0].op, +new Date(2026, 11, 27, 10)); assert.equal(d.werk[0].meld, true); assert.equal(d.herinneringen.length, 0); assert.match(r.ics, /VALARM/); });
+t('zet klant bellen op mijn werklijst morgen om half 3', (r, d) => { assert.equal(d.werk[0].tekst, 'Klant bellen'); assert.equal(d.werk[0].op, +new Date(2026, 11, 27, 14, 30)); });
+t('zet rapport voor maandag op mijn werklijst zonder melding', (r, d) => { assert.equal(d.werk[0].tekst, 'Rapport'); assert.equal(d.werk[0].meld, false); });
+t('werktaak bestelling nakijken om 16 uur', (r, d) => assert.equal(d.werk[0].op, +new Date(2026, 11, 26, 16)));
+t('herinner me om 18 uur aan de was', om(/^de was$/, 11, 26, 18, 0));
+{ const d = nieuw(); verwerk('werktaak offerte om 16 uur', d, nu); d.werk[0].gemeld = true; assert.match(verwerk('verzet offerte naar morgen om 9 uur', d, nu).say, /morgen om 09:00/); assert.equal(d.werk[0].gemeld, undefined);
+  assert.match(verwerk('wat staat er op mijn werklijst', d, new Date(2026, 11, 28)).say, /Te laat: Offerte/); assert.match(verwerk('wat staat er vandaag op mijn werklijst', d, nu).say, /vandaag geen/); }
+{ const b = require('./brein.js'); assert.equal(b.spreekbaar('Tandarts, morgen om 15:00. Om 09:05 bus (lijn 3).'), 'Tandarts, morgen om 15 uur. Om 9 uur 5 bus, lijn 3.'); assert.equal(b.zinnen('Hallo. Het is 3.5 graden! Goed?').length, 3); }
 t('welterusten', url(/name=Slaap/)); t('blabla', zegt(/ken ik niet/));
 assert.equal(reken('2+3*4'), 14); assert.equal(reken('(2+3)*4'), 20); assert.equal(reken('1.000 plus 1'), 1001);
 global.fetch = async u => ({ok: true, json: async () => /geocoding/.test(u) ? {results:[{name:'Gent',timezone:'America/New_York',latitude:51,longitude:3.7}]} : /frankfurter/.test(u) ? {rates:{EUR:.9}} : /sunrise/.test(u) ? {daily:{sunrise:['2026-12-26T08:45'],sunset:['2026-12-26T16:41']}} : /wikipedia/.test(u) ? {query:{pages:{1:{title:'Stromae',extract:'Stromae is een zanger.'}}}} : {current:{temperature_2m:6.4,weather_code:3},daily:{weather_code:[3,61],temperature_2m_max:[8,7],temperature_2m_min:[2,1],precipitation_probability_max:[10,80]}}});

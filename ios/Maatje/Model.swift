@@ -1,7 +1,9 @@
 import Foundation
 
 // Zelfde velden als de web-app, zodat brein.js en een back-up van de web-app hier ook werken.
-struct Item: Codable, Identifiable, Equatable { var id: String; var tekst: String; var klaar = false }
+struct Item: Codable, Identifiable, Equatable { var id: String; var tekst: String; var klaar = false; var op: Double?; var meld: Bool?
+    var teLaat: Bool { !klaar && (op.map { $0 < Date.now.ms } ?? false) }
+}
 struct Uren: Codable, Identifiable, Equatable { var id: String; var van: Double; var tot: Double }
 struct Notitie: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double }
 struct Herinnering: Codable, Identifiable, Equatable { var id: String; var tekst: String; var op: Double?; var herhaal: String? }
@@ -23,7 +25,7 @@ struct Gegevens: Codable, Equatable {
     var naam = "Maatje", ik = "", stad = "", muziek = "apple music", stem = ""
     var spreek = true, koppel = false
     var timers: [Wekker] = [], lijst: [Item] = [], notities: [Notitie] = [], herinneringen: [Herinnering] = []
-    var werk: [Item] = [], uren: [Uren] = [], werkt: Double = 0
+    var werk: [Item] = [], uren: [Uren] = [], werkt: Double = 0, werkMeld = true
     var uitgaven: [Uitgave] = [], verjaardagen: [Verjaardag] = []
     var stopwatch: Double = 0
     var auto: Plek?

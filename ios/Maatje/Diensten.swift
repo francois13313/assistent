@@ -64,16 +64,24 @@ import UserNotifications
     @Published var spreekt = false
     private let s = AVSpeechSynthesizer()
     override init() { super.init(); s.delegate = self }
-    static var stemmen: [AVSpeechSynthesisVoice] { AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("nl") } }
+    /// Beste stem eerst: premium, dan verbeterd, en bij gelijke kwaliteit Vlaams.
+    static var stemmen: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("nl") && !$0.voiceTraits.contains(.isNoveltyVoice) }
+            .sorted { ($0.quality.rawValue, $0.language == "nl-BE" ? 1 : 0) > ($1.quality.rawValue, $1.language == "nl-BE" ? 1 : 0) }
+    }
+    static var heeftGoede: Bool { stemmen.contains { $0.quality != .default } }
     func zeg(_ t: String, stem: String) {
         s.stopSpeaking(at: .immediate)
-        let u = AVSpeechUtterance(string: t)
-        u.voice = AVSpeechSynthesisVoice(identifier: stem) ?? Self.stemmen.first { $0.language == "nl-BE" } ?? AVSpeechSynthesisVoice(language: "nl-NL")
-        s.speak(u)
+        let v = AVSpeechSynthesisVoice(identifier: stem) ?? Self.stemmen.first ?? AVSpeechSynthesisVoice(language: "nl-NL")
+        for z in Brein.deel.zinnen(t) {
+            let u = AVSpeechUtterance(string: z)
+            u.voice = v; u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.97; u.postUtteranceDelay = 0.18
+            s.speak(u)
+        }
     }
     func stil() { s.stopSpeaking(at: .immediate) }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didStart u: AVSpeechUtterance) { Task { @MainActor in spreekt = true } }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in spreekt = false } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { let nog = s.isSpeaking; Task { @MainActor in if !nog { spreekt = false } } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in spreekt = false } }
 }
 
@@ -90,6 +98,7 @@ enum Seinen {
         s = s.filter { $0.op > .now }
         let centrum = UNUserNotificationCenter.current()
         centrum.removeAllPendingNotificationRequests()
+        await werk(g, centrum)
         if #available(iOS 26.0, *) {
             for a in (try? AlarmManager.shared.alarms) ?? [] { try? AlarmManager.shared.cancel(id: a.id) }
             if s.isEmpty { return }
@@ -100,11 +109,22 @@ enum Seinen {
             }
         }
         guard !s.isEmpty, (try? await centrum.requestAuthorization(options: [.alert, .sound])) == true else { return }
-        for x in s.sorted(by: { $0.op < $1.op }).prefix(60) {
+        for x in s.sorted(by: { $0.op < $1.op }).prefix(30) {
             let c = UNMutableNotificationContent(); c.title = "Maatje"; c.body = x.tekst; c.sound = .default
             let delen: Set<Calendar.Component> = x.herhaal == "dag" ? [.hour, .minute] : x.herhaal == "week" ? [.weekday, .hour, .minute] : [.year, .month, .day, .hour, .minute, .second]
             let t = UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents(delen, from: x.op), repeats: x.herhaal != nil)
             try? await centrum.add(UNNotificationRequest(identifier: x.id, content: c, trigger: t))
+        }
+    }
+
+    /// Werktaken geven een gewone melding, met knoppen om af te vinken of uit te stellen.
+    @MainActor private static func werk(_ g: Gegevens, _ centrum: UNUserNotificationCenter) async {
+        let t = g.werk.filter { !$0.klaar && $0.meld == true && ($0.op ?? 0) > Date.now.ms }.sorted { $0.op! < $1.op! }
+        guard g.werkMeld, !t.isEmpty, (try? await centrum.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        for x in t.prefix(30) {
+            let c = UNMutableNotificationContent(); c.title = "Werk"; c.body = x.tekst; c.sound = .default; c.categoryIdentifier = Melder.werk; c.threadIdentifier = Melder.werk
+            let tr = UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date(ms: x.op!)), repeats: false)
+            try? await centrum.add(UNNotificationRequest(identifier: "werk-" + x.id, content: c, trigger: tr))
         }
     }
 
@@ -119,6 +139,21 @@ enum Seinen {
             wanneer = .relative(.init(time: .init(hour: c.hour ?? 9, minute: c.minute ?? 0), repeats: .weekly(h == "dag" ? dagen : [dagen[(c.weekday ?? 1) - 1]])))
         } else { wanneer = .fixed(x.op) }
         _ = try await AlarmManager.shared.schedule(id: UUID(), configuration: .alarm(schedule: wanneer, attributes: info))
+    }
+}
+
+/// Toont meldingen ook als Maatje open is en verwerkt de knoppen erop.
+final class Melder: NSObject, UNUserNotificationCenterDelegate {
+    static let deel = Melder(), werk = "werk"
+    func begin() {
+        let c = UNUserNotificationCenter.current(); c.delegate = self
+        c.setNotificationCategories([UNNotificationCategory(identifier: Self.werk, actions: [UNNotificationAction(identifier: "klaar", title: "Klaar"), UNNotificationAction(identifier: "later", title: "Over een uur opnieuw")], intentIdentifiers: [])])
+    }
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound, .list] }
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
+        let id = r.notification.request.identifier, knop = r.actionIdentifier
+        guard id.hasPrefix("werk-"), knop == "klaar" || knop == "later" else { return }
+        await Winkel.deel.taak(String(id.dropFirst(5)), klaar: knop == "klaar")
     }
 }
 

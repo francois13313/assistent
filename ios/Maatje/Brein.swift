@@ -48,6 +48,11 @@ struct Antwoord: Decodable {
         """)
     }
 
+    /// Het antwoord in losse zinnen, zoals je het zou uitspreken.
+    func zinnen(_ t: String) -> [String] {
+        (js.objectForKeyedSubscript("Brein")?.invokeMethod("zinnen", withArguments: [t])?.toArray() as? [String]) ?? [t]
+    }
+
     func vraag(_ zin: String, _ g: Gegevens, adresboek: [Contact]) async -> (Antwoord, Gegevens) {
         var d = (try? JSONSerialization.jsonObject(with: g.json) as? [String: Any]) ?? [:]
         d["native"] = true

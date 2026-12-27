@@ -3,6 +3,7 @@ import SwiftUI
 
 struct InstellingenView: View {
     @EnvironmentObject var w: Winkel
+    @StateObject private var stem = Stem()
     @State private var backup = ""
     @State private var melding = ""
     @State private var zin = ""
@@ -18,10 +19,12 @@ struct InstellingenView: View {
                     LabeledContent("Stad voor het weer") { TextField("Gent", text: $w.g.stad).multilineTextAlignment(.trailing) }
                     Picker("Muziek", selection: $w.g.muziek) { Text("Apple Music").tag("apple music"); Text("Spotify").tag("spotify"); Text("YouTube").tag("youtube") }
                 }
-                Section("Stem") {
+                Section { Toggle("Meldingen voor werk", isOn: $w.g.werkMeld) } header: { Text("Werk") } footer: { Text("Per taak zet je de melding aan of uit met het belletje.") }
+                Section {
                     Toggle("Antwoorden voorlezen", isOn: $w.g.spreek)
-                    Picker("Stem", selection: $w.g.stem) { Text("Standaard").tag(""); ForEach(Stem.stemmen, id: \.identifier) { Text($0.name + ($0.language == "nl-BE" ? " (Vlaams)" : "")).tag($0.identifier) } }
-                }
+                    Picker("Stem", selection: $w.g.stem) { Text("Standaard").tag(""); ForEach(Stem.stemmen, id: \.identifier) { Text($0.name + ($0.quality == .premium ? ", premium" : $0.quality == .enhanced ? ", verbeterd" : "") + ($0.language == "nl-BE" ? " (Vlaams)" : "")).tag($0.identifier) } }
+                    Button("Luister naar de stem") { stem.zeg("Hallo\(w.g.ik.isEmpty ? "" : " " + w.g.ik), ik ben \(w.g.naam). Zo klink ik als ik je iets vertel.", stem: w.g.stem) }
+                } header: { Text("Stem") } footer: { Text(Stem.heeftGoede ? "Standaard kiest Maatje de mooiste stem op je iPhone." : "Voor een menselijkere stem: open de iPhone-instellingen, Toegankelijkheid, zoek de stemmen voor gesproken tekst, kies Nederlands en download een verbeterde of premium stem. Maatje gebruikt die daarna vanzelf.") }
                 Section { SiriTipView(intent: VraagMaatje()); ShortcutsLink() } header: { Text("Siri") } footer: { Text("Zeg \"Hé Siri, vraag Maatje\", wacht op de vraag en geef je commando. Siri kent de app altijd als Maatje, ook als je hier een andere naam kiest.") }
                 Section { NavigationLink("Wifi, bluetooth en andere schakelaars") { SchakelView() } } header: { Text("iPhone bedienen") }
                 Section {

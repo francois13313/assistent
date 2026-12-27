@@ -28,10 +28,16 @@ struct Bericht: Identifiable, Equatable {
         if Self.demo { return }
         try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
         try? g.json.write(to: Self.pad, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        if oud.timers != g.timers || oud.herinneringen != g.herinneringen {
+        if oud.timers != g.timers || oud.herinneringen != g.herinneringen || oud.werk != g.werk || oud.werkMeld != g.werkMeld {
             let vorig = plannen, nu = g
             plannen = Task { await vorig?.value; await Seinen.plan(nu) }
         }
+    }
+    /// Vanuit een melding: afvinken of een uur uitstellen.
+    func taak(_ id: String, klaar: Bool) async {
+        guard let i = g.werk.firstIndex(where: { $0.id == id }) else { return }
+        if klaar { g.werk[i].klaar = true } else { g.werk[i].op = Date.now.ms + 3_600_000 }
+        await plannen?.value
     }
     /// Ruimt afgelopen timers op en schuift herhalingen door.
     func ververs() {
@@ -94,7 +100,7 @@ extension Gegevens {
         d.notities = [Notitie(id: "1", tekst: "De sleutel ligt bij oma", op: nu)]
         d.verjaardagen = [Verjaardag(id: "1", naam: "Mama", dag: 3, maand: 4)]
         d.uitgaven = [Uitgave(id: "1", tekst: "Lunch", bedrag: 12.5, op: nu), Uitgave(id: "2", tekst: "Boodschappen", bedrag: 38.2, op: nu)]
-        d.werk = ["Rapport afmaken", "Klant terugbellen"].map { Item(id: nieuwId(), tekst: $0) }; d.werkt = nu - 2.5 * uur
+        d.werk = [Item(id: "a", tekst: "Klant terugbellen", op: nu - uur, meld: true), Item(id: "b", tekst: "Offerte versturen", op: nu + uur, meld: true), Item(id: "c", tekst: "Rapport afmaken", op: nu + 26 * uur, meld: false), Item(id: "d", tekst: "Etalage opfrissen")]; d.werkt = nu - 2.5 * uur
         d.timers = [Wekker(id: "1", eind: nu + 594_000, duur: 600)]
         return d
     }
