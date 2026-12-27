@@ -5,7 +5,9 @@ struct InstellingenView: View {
     @EnvironmentObject var w: Winkel
     @State private var backup = ""
     @State private var melding = ""
-    @State private var zin = "", doe = "", soort = "antwoord"
+    @State private var zin = ""
+    @State private var doe = ""
+    @State private var soort = "antwoord"
     var body: some View {
         NavigationStack {
             Form {
