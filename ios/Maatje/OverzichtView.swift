@@ -28,18 +28,22 @@ struct OverzichtView: View {
                     Text(Date.now.formatted(Date.FormatStyle(locale: Date.nl).weekday(.wide).day().month(.wide)).eersteHoofdletter).font(.headline)
                     NavigationLink(value: Soort.herinneringen) { eerst }.buttonStyle(.plain)
                     NavigationLink(value: Soort.werk) { werkKaart }.buttonStyle(.plain)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], spacing: 14) {
-                        ForEach(Soort.allCases.filter { $0 != .herinneringen && $0 != .werk }) { s in NavigationLink(value: s) { kaart(s) }.buttonStyle(.plain) }
-                    }
+                    VStack(spacing: 0) {
+                        ForEach(Soort.allCases.filter { $0 != .herinneringen && $0 != .werk }) { s in
+                            NavigationLink(value: s) { regel(s) }.buttonStyle(.plain)
+                            if s != .uitgaven { Divider().padding(.leading, 58) }
+                        }
+                    }.background(Color.vlak, in: .rect(cornerRadius: 26))
                 }.padding(20)
             }
             .foregroundStyle(Color.tekst).background(Color.grond.ignoresSafeArea()).navigationTitle("Overzicht").toolbarBackground(.hidden, for: .navigationBar)
             .navigationDestination(for: Soort.self) { LijstView(soort: $0) }
         }
     }
+    private func kopje(_ n: String, _ i: String) -> some View { Label { Text(n) } icon: { Image(systemName: i).foregroundStyle(Color.accent) }.font(.headline) }
     private var eerst: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Label("Straks", systemImage: "bell.fill").font(.headline); Spacer(); Image(systemName: "chevron.right") }
+            HStack { kopje("Straks", "bell.fill"); Spacer(); Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary) }
             if straks.isEmpty { Text("Niets gepland. Zeg: herinner me om 18 uur aan de was.").opacity(0.8) }
             ForEach(straks.prefix(3)) { h in
                 HStack(alignment: .firstTextBaseline) {
@@ -52,22 +56,22 @@ struct OverzichtView: View {
     private var werkKaart: some View {
         let open = w.g.werk.filter { !$0.klaar }.sorted { ($0.op ?? .infinity) < ($1.op ?? .infinity) }, laat = open.filter(\.teLaat).count
         return VStack(alignment: .leading, spacing: 10) {
-            HStack { Label("Werk", systemImage: Soort.werk.icoon).font(.headline); Spacer(); Text(w.g.werkt > 0 ? "Ingeklokt sinds \(Date(ms: w.g.werkt).klok)" : "Niet ingeklokt").font(.footnote.weight(.semibold)); Image(systemName: "chevron.right") }
+            HStack { kopje("Werk", Soort.werk.icoon); Spacer(); Text(w.g.werkt > 0 ? "Ingeklokt sinds \(Date(ms: w.g.werkt).klok)" : "Niet ingeklokt").font(.footnote.weight(.semibold)); Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary) }
             if open.isEmpty { Text("Geen open taken").opacity(0.9) }
-            if laat > 0 { Text(laat == 1 ? "1 taak te laat" : "\(laat) taken te laat").font(.footnote.weight(.bold)).foregroundStyle(Color.inkt).padding(.horizontal, 10).padding(.vertical, 5).background(.white, in: .capsule) }
+            if laat > 0 { Text(laat == 1 ? "1 taak te laat" : "\(laat) taken te laat").font(.footnote.weight(.bold)).foregroundStyle(Color.accent) }
             ForEach(open.prefix(3)) { t in
                 HStack(alignment: .firstTextBaseline) { Text(t.tekst).font(.body.weight(.semibold)).lineLimit(1); Spacer(); if let op = t.op { Text(Date(ms: op).dagTekst + " " + Date(ms: op).klok).font(.footnote).monospacedDigit() } }
             }
             if open.count > 3 { Text("en nog \(open.count - 3)").font(.footnote) }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(20).background(Color.kop, in: .rect(cornerRadius: 26)).foregroundStyle(Color.opKop)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(20).background(Color.vlak, in: .rect(cornerRadius: 26)).foregroundStyle(Color.tekst)
     }
-    private func kaart(_ s: Soort) -> some View {
+    private func regel(_ s: Soort) -> some View {
         let (groot, klein) = uitleg(s)
-        return VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: s.icoon).font(.title3); Spacer(minLength: 4)
-            Text(groot).font(.system(size: 34, weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
-            Text(s.rawValue).font(.headline).lineLimit(1).minimumScaleFactor(0.8); Text(klein).font(.footnote).opacity(0.8).lineLimit(1)
-        }.frame(maxWidth: .infinity, minHeight: 130, alignment: .leading).padding(16).background(Color.vlak, in: .rect(cornerRadius: 22))
+        return HStack(spacing: 14) {
+            Image(systemName: s.icoon).foregroundStyle(Color.accent).frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) { Text(s.rawValue).font(.headline); Text(klein).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+            Spacer(); Text(groot).font(.headline).monospacedDigit(); Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
+        }.padding(.horizontal, 16).frame(minHeight: 64).contentShape(Rectangle())
     }
 }
 

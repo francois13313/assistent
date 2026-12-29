@@ -11,7 +11,7 @@ struct PraatView: View {
     @State private var melding: String?
     @FocusState private var typt: Bool
     @Environment(\.openURL) private var open
-    private let snel = [("Mijn dag", "sun.max.fill", "Mijn dag"), ("Timer 10 min", "timer", "Zet een timer van 10 minuten"), ("Zaklamp", "flashlight.on.fill", "Zet de zaklamp aan"), ("Agenda", "calendar", "Wat staat er vandaag in mijn agenda")]
+    private let snel = [("Mijn dag", "sun.max.fill", "Mijn dag"), ("10 min", "timer", "Zet een timer van 10 minuten"), ("Zaklamp", "flashlight.on.fill", "Zet de zaklamp aan"), ("Agenda", "calendar", "Wat staat er vandaag in mijn agenda")]
 
     private var status: String {
         if oor.luistert { return oor.tekst.isEmpty ? (werkstand ? "Welke werktaak?" : "Ik luister") : oor.tekst }
@@ -30,11 +30,14 @@ struct PraatView: View {
                 Lopend()
                 antwoorden
                 if !typt {
-                    Button { if !oor.luistert { werkstand = true }; luister() } label: { Label(oor.luistert && werkstand ? "Klaar" : "Werktaak inspreken", systemImage: "briefcase.fill").frame(maxWidth: .infinity) }.buttonStyle(Vol())
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    Button { if !oor.luistert { werkstand = true }; luister() } label: { Label(oor.luistert && werkstand ? "Klaar" : "Werktaak inspreken", systemImage: "briefcase.fill").frame(maxWidth: .infinity) }.buttonStyle(Stil())
+                    HStack(alignment: .top) {
                         ForEach(snel, id: \.0) { n, icoon, z in
                             Button { doe(z) } label: {
-                                Label(n, systemImage: icoon).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 48).background(Color.vlak, in: .rect(cornerRadius: 16))
+                                VStack(spacing: 6) {
+                                    Image(systemName: icoon).font(.title3).foregroundStyle(Color.accent).frame(width: 52, height: 52).background(Color.vlak, in: .circle)
+                                    Text(n).font(.footnote).lineLimit(1)
+                                }.frame(maxWidth: .infinity)
                             }.buttonStyle(.plain)
                         }
                     }

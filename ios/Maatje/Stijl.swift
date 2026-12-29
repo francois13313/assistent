@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension Color {
-    static let rood = Color(red: 0.812, green: 0.063, blue: 0.125)
+    static let rood = Color(red: 1, green: 0.2, blue: 0.251)
     static let inkt = Color(red: 0.043, green: 0.043, blue: 0.043)
     static let grond = Color("Grond"), vlak = Color("Vlak"), tekst = Color("Tekst"), kop = Color("Kop"), opKop = Color("OpKop"), accent = Color("Accent"), kaart = Color("Kaart")
 }
@@ -35,6 +35,12 @@ struct Gezicht: View {
                 }
             }.frame(width: s, height: s).position(x: r.size.width / 2, y: r.size.height / 2)
         }
+    }
+}
+/// Rustige knop: donker vlak met rode tekst.
+struct Stil: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.headline).foregroundStyle(Color.accent).padding(.horizontal, 20).frame(minHeight: 50).background(Color.vlak, in: .capsule).opacity(c.isPressed ? 0.7 : 1)
     }
 }
 struct Vol: ButtonStyle {
