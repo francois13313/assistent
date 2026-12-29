@@ -28,7 +28,7 @@ jobs:
           ID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
           echo "SIM=$ID" >> $GITHUB_ENV
           set -o pipefail
-          xcodebuild test -project Maatje.xcodeproj -scheme Maatje -destination "id=$ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E 'error:|WEER|WIKI|KOERS|Test Case|TEST|brein:' || { tail -40 test.log; exit 1; }
+          xcodebuild test -project Maatje.xcodeproj -scheme Maatje -destination "id=$ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS=YES 2>&1 | tee test.log | grep -E 'error:|WEER|WIKI|KOERS|Test Case|TEST|brein:' || { tail -40 test.log; exit 1; }
       - name: Schermafbeeldingen
         run: |
           cd ios; mkdir -p shots; xcrun simctl boot $SIM || true; xcrun simctl bootstatus $SIM
@@ -42,7 +42,7 @@ jobs:
       - name: Bouw voor iPhone
         run: |
           cd ios; set -o pipefail
-          xcodebuild build -project Maatje.xcodeproj -scheme Maatje -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee bouw.log | grep -E 'error:|BUILD' || { tail -40 bouw.log; exit 1; }
+          xcodebuild build -project Maatje.xcodeproj -scheme Maatje -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS=YES 2>&1 | tee bouw.log | grep -E 'error:|BUILD' || { tail -40 bouw.log; exit 1; }
           mkdir Payload; cp -R build/Build/Products/Release-iphoneos/Maatje.app Payload/; zip -qr Maatje.ipa Payload
       - uses: actions/upload-artifact@v4
         with: {name: "Maatje-iPhone-${{ matrix.mac }}", path: ios/Maatje.ipa}

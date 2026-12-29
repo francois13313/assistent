@@ -54,7 +54,7 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>Grond</string>
+		<string>KleurGrond</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

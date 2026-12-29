@@ -3,7 +3,7 @@ import SwiftUI
 extension Color {
     static let rood = Color(red: 1, green: 0.2, blue: 0.251)
     static let inkt = Color(red: 0.043, green: 0.043, blue: 0.043)
-    static let grond = Color("Grond"), vlak = Color("Vlak"), tekst = Color("Tekst"), kop = Color("Kop"), opKop = Color("OpKop"), accent = Color("Accent"), kaart = Color("Kaart")
+    static let grond = Color("KleurGrond"), vlak = Color("KleurVlak"), tekst = Color("KleurTekst"), kop = Color("KleurKop"), opKop = Color("KleurOpKop"), accent = Color("KleurAccent"), kaart = Color("KleurKaart")
 }
 extension String { var eersteHoofdletter: String { prefix(1).uppercased() + dropFirst() } }
 struct Gezicht: View {
