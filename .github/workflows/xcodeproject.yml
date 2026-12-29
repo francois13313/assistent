@@ -1,0 +1,17 @@
+# Maakt het Xcode-project opnieuw en zet het in het logboek, zodat het in de repository bewaard kan worden
+name: Xcode-project
+on:
+  push:
+    branches: [iphone-app]
+    paths: ['ios/project.yml', '.github/workflows/xcodeproject.yml']
+permissions:
+  contents: read
+jobs:
+  maak:
+    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-15]}}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen && plutil -lint Maatje.xcodeproj/project.pbxproj Maatje/Info.plist && xcodebuild -list -project Maatje.xcodeproj
+      - run: cd ios && echo "PROJECT $(COPYFILE_DISABLE=1 tar czf - Maatje.xcodeproj Maatje/Info.plist | base64 | tr -d '\n')"
