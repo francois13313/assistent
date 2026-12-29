@@ -25,3 +25,10 @@ Testen: `node test.js`
 De map `ios` bevat een echte iPhone-app (SwiftUI) die dezelfde `brein.js` gebruikt. GitHub Actions test hem in de simulator en maakt
 `Maatje.ipa` (Actions, laatste run van "iPhone-app", onderdeel `Maatje-iPhone`). Dat bestand is niet ondertekend: installeer het met
 bijvoorbeeld iloader en SideStore, of onderteken het met een Apple-ontwikkelaarsaccount. Zet nooit sleutels of klantgegevens in deze repository.
+
+### Zelf op je iPhone zetten met een Mac
+
+Download deze branch als zip, open `ios/Maatje.xcodeproj` in Xcode, kies bij Signing & Capabilities je eigen team, sluit je iPhone aan
+en klik op Run. Met een gratis Apple-account werkt de app 7 dagen; daarna klik je opnieuw op Run. Je gegevens blijven dan staan.
+
+Verander je `ios/project.yml` of voeg je bestanden toe, maak het project dan opnieuw met `xcodegen` (of via de workflow Xcode-project).

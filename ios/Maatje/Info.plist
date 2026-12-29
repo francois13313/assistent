@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>nl</string>
+	<key>CFBundleDisplayName</key>
+	<string>Maatje</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>nl</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.francois13313.maatje</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>maatje</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Hiermee gaan je timers en herinneringen ook af als je iPhone op stil staat.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Hiermee kan Maatje je muziek starten, pauzeren en overslaan.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Hiermee leest Maatje je agenda voor en zet het afspraken erin.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Hiermee vindt Maatje het nummer van wie je wilt bellen of een bericht wilt sturen.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Hiermee onthoudt Maatje waar je geparkeerd staat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Maatje luistert alleen als je op het gezichtje tikt.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Hiermee zet Maatje je stem om in tekst.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Grond</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>
